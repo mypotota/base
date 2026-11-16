@@ -107,4 +107,5 @@ if [ "$OS" = "Darwin" ]; then
 else
   echo "日志: ~/.local/state/base-sync/sync.log"
 fi
+echo "首次使用请先登录: $REPO_DIR/scripts/login.sh（浏览器设备码授权，一次性操作）"
 echo "可先演练一次: $SYNC --dry-run"

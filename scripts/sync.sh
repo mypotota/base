@@ -9,6 +9,8 @@
 #   ./sync.sh             正常执行一次同步
 #   ./sync.sh --dry-run   演练模式：只打印将要执行的动作，不修改任何东西
 #
+# 首次使用或推送鉴权失败时，请先运行 ./login.sh 通过浏览器设备码授权
+#
 set -u
 # 在终端手动运行时允许 git 弹出登录提示（首次认证用）；
 # 定时任务中无终端，则快速失败避免挂起
@@ -103,7 +105,10 @@ main() {
   log INFO "开始同步: 分支=$BRANCH 本地改动=$changed 个文件$([ "$DRY_RUN" -eq 1 ] && echo '（演练模式）')"
 
   # 1. 拉取远端
-  run "拉取远端 (fetch origin)" git fetch origin || exit 1
+  if ! run "拉取远端 (fetch origin)" git fetch origin; then
+    log WARN "无法访问远端: 若网络需要代理/VPN 请先开启；若提示鉴权失败，请运行 $REPO_DIR/scripts/login.sh"
+    exit 1
+  fi
 
   # 2. 提交本地改动
   if [ "$DRY_RUN" -eq 1 ]; then
@@ -129,7 +134,10 @@ main() {
   fi
 
   # 4. 推送
-  run "推送到 origin/$BRANCH" git push origin "HEAD:$BRANCH" || exit 1
+  if ! run "推送到 origin/$BRANCH" git push origin "HEAD:$BRANCH"; then
+    log WARN "推送失败多为尚未登录或凭证过期，请运行 $REPO_DIR/scripts/login.sh 通过浏览器设备码授权"
+    exit 1
+  fi
 
   log INFO "同步完成"
 }
