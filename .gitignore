@@ -6,3 +6,8 @@ desktop.ini
 # 同步脚本运行时产物
 .sync-lock/
 *.log
+
+# VitePress 知识库站点
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
