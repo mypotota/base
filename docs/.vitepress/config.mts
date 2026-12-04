@@ -82,9 +82,6 @@ function buildDirSidebar(absDir: string, relDir: string, depth: number): Default
   const subDirs = entries.filter((e) => e.isDirectory()).map((e) => e.name)
   const mdFiles = entries.filter((e) => e.isFile() && e.name.endsWith('.md')).map((e) => e.name)
 
-  const items: DefaultTheme.SidebarItem[] = []
-
-  // 目录内有 README.md 时，把它变成整组的主链接
   const hasReadme = mdFiles.includes('README.md')
   const dirTitle =
     (hasReadme ? readTitle(path.join(absDir, 'README.md')) : null) ??
@@ -93,40 +90,24 @@ function buildDirSidebar(absDir: string, relDir: string, depth: number): Default
       : null) ??
     path.basename(absDir)
 
-  if (hasReadme) {
-    items.push({
-      text: dirTitle,
-      link: toLink(relDir, 'README.md'),
-      collapsed: depth >= 2,
-      items: [],
-    })
-    // README 已作组标题，剩余文件直接挂在组内
-    const rest = mdFiles.filter((f) => f !== 'README.md')
-    for (const f of rest.sort((a, b) => compareNames(a, b))) {
-      items[items.length - 1].items!.push({
-        text: readTitle(path.join(absDir, f)) ?? f.replace(/\.md$/, ''),
-        link: toLink(relDir, f),
-      })
-    }
-  } else {
-    // 普通文件作为该层级的直接条目
-    for (const f of mdFiles.sort((a, b) => compareNames(a, b))) {
-      items.push({
-        text: readTitle(path.join(absDir, f)) ?? f.replace(/\.md$/, ''),
-        link: toLink(relDir, f),
-      })
-    }
-  }
+  // 普通文件条目（README 单独处理）
+  const fileItems: DefaultTheme.SidebarItem[] = mdFiles
+    .filter((f) => f !== 'README.md')
+    .sort((a, b) => compareNames(a, b))
+    .map((f) => ({
+      text: readTitle(path.join(absDir, f)) ?? f.replace(/\.md$/, ''),
+      link: toLink(relDir, f),
+    }))
 
-  // 子目录 → 可折叠分组
+  // 子目录 → 递归构建，若子目录自带 README 会得到一个带链接的组
+  const childGroups: DefaultTheme.SidebarItem[] = []
   for (const d of subDirs.sort((a, b) => compareDirNames(path.basename(absDir), a, b))) {
     const childAbs = path.join(absDir, d)
     const childRel = relDir ? relDir + '/' + d : d
     const childItems = buildDirSidebar(childAbs, childRel, depth + 1)
     if (childItems.length === 0) continue
-    // 子目录自己有 README 时，buildDirSidebar 已生成带链接的组，直接复用其标题
     const existingGroup = childItems[0]?.items !== undefined ? childItems.shift() : null
-    items.push({
+    childGroups.push({
       text: existingGroup?.text ?? d,
       link: existingGroup?.link,
       collapsed: true,
@@ -134,7 +115,19 @@ function buildDirSidebar(absDir: string, relDir: string, depth: number): Default
     })
   }
 
-  return items
+  // 目录内有 README.md 时，整组收拢为一个带链接的分组
+  if (hasReadme) {
+    return [
+      {
+        text: dirTitle,
+        link: toLink(relDir, 'README.md'),
+        collapsed: depth >= 1,
+        items: [...fileItems, ...childGroups],
+      },
+    ]
+  }
+
+  return [...fileItems, ...childGroups]
 }
 
 function sectionSidebar(section: string): DefaultTheme.SidebarItem[] {
@@ -171,6 +164,28 @@ function collectReadmeRewrites(): Record<string, string> {
 }
 
 /* ------------------------------------------------------------------ *
+ *  markdown-it 核心规则：把内部链接中的 README.md 改写为 index.md
+ *  （VitePress 的 normalizeHref 不查 rewrites 表，必须提前改写，
+ *   之后它会把 index.md 规范化为干净的目录 URL）
+ * ------------------------------------------------------------------ */
+function rewriteReadmeLinks(md: any) {
+  md.core.ruler.after('inline', 'readme_to_index', (state: any) => {
+    const walk = (tokens: any[]) => {
+      for (const t of tokens) {
+        if (t.type === 'inline' && Array.isArray(t.children)) walk(t.children)
+        if (t.type === 'link_open') {
+          const href: string | null = t.attrGet('href')
+          if (href && !/^(https?:|mailto:|chatgpt-conversation:)/i.test(href) && /README\.md/i.test(href)) {
+            t.attrSet('href', href.replace(/README\.md(\?|#|)$/i, 'index.md$1'))
+          }
+        }
+      }
+    }
+    walk(state.tokens)
+  })
+}
+
+/* ------------------------------------------------------------------ *
  *  站点配置
  * ------------------------------------------------------------------ */
 export default defineConfig({
@@ -187,6 +202,12 @@ export default defineConfig({
   ],
 
   rewrites: collectReadmeRewrites(),
+
+  markdown: {
+    config(md) {
+      rewriteReadmeLinks(md)
+    },
+  },
 
   themeConfig: {
     nav: [
