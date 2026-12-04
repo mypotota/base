@@ -7,7 +7,7 @@ desktop.ini
 .sync-lock/
 *.log
 
-# VitePress 知识库站点
+# 知识库站点（Docusaurus）
 node_modules/
-docs/.vitepress/cache/
-docs/.vitepress/dist/
+.docusaurus/
+build/
