@@ -7,7 +7,6 @@ desktop.ini
 .sync-lock/
 *.log
 
-# 知识库站点（Docusaurus）
-node_modules/
-.docusaurus/
-build/
+# 知识库站点（Material for MkDocs）
+.venv/
+site/

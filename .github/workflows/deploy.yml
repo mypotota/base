@@ -1,4 +1,4 @@
-# 构建并部署 Docusaurus 知识库到 GitHub Pages
+# 构建并部署 Material for MkDocs 知识库到 GitHub Pages
 name: Deploy 知识库到 GitHub Pages
 
 on:
@@ -19,22 +19,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码（含完整历史，用于「最后更新」时间戳）
+      - name: 检出代码（含完整历史）
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: 配置 Node.js
-        uses: actions/setup-node@v4
+      - name: 配置 Python
+        uses: actions/setup-python@v5
         with:
-          node-version: 22
-          cache: npm
+          python-version: '3.13'
 
-      - name: 安装依赖
-        run: npm ci
+      - name: 安装 Material for MkDocs
+        run: pip install -r requirements.txt
 
       - name: 构建站点
-        run: npm run build
+        run: mkdocs build --site-dir site
 
       - name: 配置 Pages
         uses: actions/configure-pages@v5
@@ -42,7 +41,7 @@ jobs:
       - name: 上传构建产物
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build
+          path: site
 
   deploy:
     environment:
