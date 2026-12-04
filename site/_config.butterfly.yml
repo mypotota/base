@@ -1,0 +1,83 @@
+# Butterfly 主题配置（覆盖主题默认值，深度合并）
+# 主题仓库: https://github.com/jerryc127/hexo-theme-butterfly
+
+nav:
+  home: /
+  archive: /archives/
+
+menu:
+  首页: /
+  课程笔记: /android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html
+  AOSP 8.1: /android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html
+  AOSP 10: /android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html
+  设备 H16: /android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html
+  Linux: /linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html
+
+# 深浅色：跟随系统 + 手动切换按钮
+darkmode:
+  enable: true
+  button:
+    enable: true
+    icon: light/dark
+  autoChangeMode: 1
+
+# 本地搜索（数据源由 hexo-generator-searchdb 生成 /search.xml）
+search:
+  enable: true
+  use: local_search
+  local_search:
+    enable: true
+    preload: true
+    top_n_per_article: 1
+    unescape: false
+    pagination:
+      enable: false
+  label: 搜索
+
+# 页面横幅：本地图片，国内加载友好
+index_img: 'img/banner.png'
+default_top_img: 'img/banner.png'
+archive_img: 'img/banner.png'
+tag_img: 'img/banner.png'
+category_img: 'img/banner.png'
+
+favicon: img/favicon.png
+avatar:
+  img: img/favicon.png
+  effect: false
+
+# 文章目录（右侧 TOC）
+toc:
+  post: true
+  page: true
+  number: false
+
+# 代码
+highlight_theme: powered
+highlight_copy: true
+
+# 页脚
+footer:
+  owner:
+    enable: true
+    since: 2026
+  custom_text: 液态玻璃已退役 · Built with Hexo + Butterfly
+
+# 社交
+social:
+  fab fa-github: https://github.com/mypotota/base || GitHub
+
+# 右下角按钮
+rightside:
+  item_order:
+    enable: false
+
+# 打赏/评论/统计均关闭（纯静态知识库）
+reward:
+  enable: false
+post_meta:
+  page:
+    date_type: created
+    dateformat: YYYY-MM-DD
+    wordcount: false
+    min2read: false

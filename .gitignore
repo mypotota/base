@@ -7,6 +7,11 @@ desktop.ini
 .sync-lock/
 *.log
 
-# 知识库站点（Material for MkDocs）
+# Hexo 站点
+node_modules/
+public/
+db.json
+
+# 旧栈遗留（本地环境，不入库）
 .venv/
-site/
+.docusaurus/
