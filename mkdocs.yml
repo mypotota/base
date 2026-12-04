@@ -47,6 +47,12 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/mypotota/base
 
+extra_css:
+  - assets/search-pagefind.css
+
+extra_javascript:
+  - assets/search-pagefind.js
+
 # 搜索：显式指定中文（否则默认 en，中文查询会搜不到）
 plugins:
   - search:
