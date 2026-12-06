@@ -24,10 +24,14 @@ theme: butterfly
 post_asset_folder: false
 relative_link: false
 future: true
-# 代码高亮交由主题处理：Hexo 8 需显式关闭，否则 mermaid 块会被 hljs+行号渲染
-syntax_highlighter: false
+# 代码高亮：hexo 服务端 hljs（Butterfly CSS 内置配色），mermaid 围栏由过滤器单独接管
+syntax_highlighter: highlight.js
 highlight:
-  enable: false
+  enable: true
+  line_number: false
+  auto_detect: true
+  tab_replace: '    '
+  hljs: true
 prismjs:
   enable: false
 marked:
