@@ -63,6 +63,24 @@ footer:
     since: 2026
   custom_text: 液态玻璃已退役 · Built with Hexo + Butterfly
 
+# Mermaid 图表（流程图 / 类图 / 时序图等，支持深浅色自动切换 + 缩放）
+mermaid:
+  enable: true
+  code_write: false
+  theme:
+    light: default
+    dark: dark
+  open_in_new_tab: true
+  zoom_pan: true
+
+# 自托管资源（国内加载友好）：CDN.option 覆盖主题内置 CDN 清单
+asset:
+  mermaid: js/mermaid.min.js
+
+CDN:
+  option:
+    mermaid: /js/mermaid.min.js
+
 # 社交
 social:
   fab fa-github: https://github.com/mypotota/base || GitHub
