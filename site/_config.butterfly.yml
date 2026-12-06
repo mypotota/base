@@ -63,23 +63,12 @@ footer:
     since: 2026
   custom_text: 液态玻璃已退役 · Built with Hexo + Butterfly
 
-# Mermaid 图表（流程图 / 类图 / 时序图等，支持深浅色自动切换 + 缩放）
-mermaid:
-  enable: true
-  code_write: false
-  theme:
-    light: default
-    dark: dark
-  open_in_new_tab: true
-  zoom_pan: true
-
-# 自托管资源（国内加载友好）：CDN.option 覆盖主题内置 CDN 清单
-asset:
-  mermaid: js/mermaid.min.js
-
-CDN:
-  option:
-    mermaid: /js/mermaid.min.js
+# Mermaid 客户端加载：官方 inject 注入点 + mermaid 官方 startOnLoad 渲染
+# （服务端围栏转换由 hexo-filter-mermaid-diagrams 完成，见 _config.yml 的 mermaid 块）
+inject:
+  bottom:
+    - '<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script>'
+    - '<script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script>'
 
 # 社交
 social:
