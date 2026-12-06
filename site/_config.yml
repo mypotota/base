@@ -24,12 +24,25 @@ theme: butterfly
 post_asset_folder: false
 relative_link: false
 future: true
-# 代码高亮交由主题处理：Hexo 8 需显式关闭，否则 mermaid 块会被 hljs+行号渲染
-syntax_highlighter: false
+# 代码高亮：Hexo 官方 highlight.js 方案（mermaid 围栏由 hexo-filter-mermaid-diagrams
+# 在渲染前转成 <pre class="mermaid"> 原生 HTML，不经过高亮器，两者天然无冲突）
+syntax_highlighter: highlight.js
 highlight:
-  enable: false
+  enable: true
+  line_number: false
+  auto_detect: true
+  tab_replace: '    '
+  hljs: true
 prismjs:
   enable: false
+
+# Mermaid 图表（插件：webappdevelp/hexo-filter-mermaid-diagrams）
+mermaid:
+  enable: true
+  version: '10.9.3'
+  options:
+    theme: 'default'
+    startOnLoad: true
 marked:
   gfm: true
   prependRoot: true
