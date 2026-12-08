@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="2.4 JavaVM 与 JNIEnv讲解完成 · 课堂练习待完成 · Android 设备实测待补录 沿用 2.3 的动态注册版 JNIPlayer。JNI_OnLoad 的参数 JavaVM* vm 和函数体第一行的 JNIEnv* env 是本课主角：前者进程唯一，后者线程私有。原书在 2.2.2「JNIEnv 介绍」给出同一结论，并强调「跨线程不能传递 JNIEnv」。播放器的解码线程、F">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-4-JavaVM%E4%B8%8EJNIEnv.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="2.4 JavaVM 与 JNIEnv讲解完成 · 课堂练习待完成 · Android 设备实测待补录 沿用 2.3 的动态注册版 JNIPlayer。JNI_OnLoad 的参数 JavaVM* vm 和函数体第一行的 JNIEnv* env 是本课主角：前者进程唯一，后者线程私有。原书在 2.2.2「JNIEnv 介绍」给出同一结论，并强调「跨线程不能传递 JNIEnv」。播放器的解码线程、F">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-12-01T01:26:41.748Z">
+<meta property="article:modified_time" content="2026-12-01T01:26:41.748Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-4-JavaVM%E4%B8%8EJNIEnv.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="2-4-JavaVM-与-JNIEnv"><a href="#2-4-JavaVM-与-JNIEnv" class="headerlink" title="2.4 JavaVM 与 JNIEnv"></a>2.4 JavaVM 与 JNIEnv</h1><p><strong>讲解完成 · 课堂练习待完成 · Android 设备实测待补录</strong></p>
+<p>沿用 <a href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-3-JNI%E6%B3%A8%E5%86%8C.html">2.3 的动态注册版 JNIPlayer</a>。<code>JNI_OnLoad</code> 的参数 <code>JavaVM* vm</code> 和函数体第一行的 <code>JNIEnv* env</code> 是本课主角：前者进程唯一，后者线程私有。原书在 2.2.2「JNIEnv 介绍」给出同一结论，并强调「跨线程不能传递 JNIEnv」。播放器的解码线程、FFmpeg 回调线程都是纯 native 线程，能否正确接入 VM 决定它们能否调用任何 JNI 函数。本课只做最小接入，回调与线程状态转换的细节留到 2.6。</p>
+<h2 id="1-一个进程一个-JavaVM，一个线程一个-JNIEnv"><a href="#1-一个进程一个-JavaVM，一个线程一个-JNIEnv" class="headerlink" title="1. 一个进程一个 JavaVM，一个线程一个 JNIEnv"></a>1. 一个进程一个 JavaVM，一个线程一个 JNIEnv</h2><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>数量</th>
+<th>谁发放</th>
+<th>跨线程</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>JavaVM*</code></td>
+<td>每进程一个（同一进程加载多个 so 也是同一个）</td>
+<td>ART 创建 VM 时产生，<code>JNI_OnLoad</code> 收到</td>
+<td>可以，本身就是进程级句柄</td>
+</tr>
+<tr>
+<td><code>JNIEnv*</code></td>
+<td>每线程一份</td>
+<td>VM 按线程发放：已接入线程用 <code>GetEnv</code>，未接入线程用 <code>AttachCurrentThread</code></td>
+<td>不可以</td>
+</tr>
+</tbody></table>
+<p>两个方向互通：在 <code>env</code> 上调 <code>GetJavaVM</code> 随时可拿回 vm；在 <code>vm</code> 上按线程发放 env。缓存策略随之确定：全局只缓存 <code>JavaVM*</code>，<code>JNIEnv*</code> 只在本线程作用域内使用，不做全局缓存。</p>
+<p><code>JNIEnv</code> 本质是一张函数表。原书特意对比两种语法：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/* C：JNIEnv 是 JNINativeInterface* 的别名，二级指针 */</span><br>(*env)-&gt;FindClass(env, <span class="hljs-string">&quot;java/lang/String&quot;</span>);<br><br><span class="hljs-comment">/* C++：JNIEnv 是包装结构体，方法转发到函数表 */</span><br>env-&gt;FindClass(<span class="hljs-string">&quot;java/lang/String&quot;</span>);<br></code></pre></td></tr></table></figure>
+
+<p>本工程全部是 <code>.cpp</code>，统一用 C++ 写法；读 AOSP 中纯 C 文件时要能认出 C 写法。<code>JavaVM</code> 同理，对应函数表 <code>JNIInvokeInterface</code>，只有十几个函数；<code>JNINativeInterface</code> 有两百多个函数指针。</p>
+<h2 id="2-GetEnv-的真实语义"><a href="#2-GetEnv-的真实语义" class="headerlink" title="2. GetEnv 的真实语义"></a>2. GetEnv 的真实语义</h2><p>2.3 的 <code>JNI_OnLoad</code> 第一行就调用了 <code>vm-&gt;GetEnv</code>。它不「创建」env，只查询当前线程的接入状态：</p>
+<table>
+<thead>
+<tr>
+<th><code>GetEnv</code> 返回值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>JNI_OK</code>（0）</td>
+<td>当前线程已接入，<code>env</code> 可用</td>
+</tr>
+<tr>
+<td><code>JNI_EDETACHED</code>（-2）</td>
+<td>当前线程未接入——纯 native 线程的正常状态</td>
+</tr>
+<tr>
+<td><code>JNI_EVERSION</code>（-3）</td>
+<td>请求的版本高于 VM 支持的能力</td>
+</tr>
+</tbody></table>
+<p><code>JNI_EDETACHED</code> 不是错误，而是探测结果。<code>JNI_OnLoad</code> 运行在加载库的 Java 线程上，该线程天然已接入，所以 2.3 里它必然返回 <code>JNI_OK</code>；同一个调用挪到 native 工作线程里就会得到 <code>JNI_EDETACHED</code>。</p>
+<p>Android 应用的主线程随 VM 启动已经接入，对它调用 <code>DetachCurrentThread</code> 会失败——「主线程不可分离」是 JNI 规范的固定条款。</p>
+<h2 id="3-纯-native-线程的接入与归还"><a href="#3-纯-native-线程的接入与归还" class="headerlink" title="3. 纯 native 线程的接入与归还"></a>3. 纯 native 线程的接入与归还</h2><pre class="mermaid">flowchart TD
+    A["进程内唯一的 JavaVM"] --> B["加载库时传入 JNI_OnLoad"]
+    A --> C["Java 线程 GetEnv → 已接入，返回 env"]
+    A --> D["纯 native 线程 GetEnv → JNI_EDETACHED"]
+    D --> E["AttachCurrentThread → 发放该线程自己的 env"]
+    E --> F["线程退出前 DetachCurrentThread 归还"]</pre>
+
+<p><code>AttachCurrentThread(&amp;env, &amp;args)</code> 的第二个参数是 <code>JavaVMAttachArgs{version, name, group}</code>。<code>name</code> 是 native 线程在 ART 里登记的名字，会出现在 ANR trace 与线程转储里——给解码线程、回调线程起可识别的名字，是排查播放器卡顿时的关键线索。</p>
+<h2 id="4-课堂练习：给播放器加一个-native-日志线程"><a href="#4-课堂练习：给播放器加一个-native-日志线程" class="headerlink" title="4. 课堂练习：给播放器加一个 native 日志线程"></a>4. 课堂练习：给播放器加一个 native 日志线程</h2><p>Kotlin 侧在 <code>NativePlayer</code> 中新增：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">external</span> <span class="hljs-function"><span class="hljs-keyword">fun</span> <span class="hljs-title">nativeStartLogThread</span><span class="hljs-params">()</span></span>: <span class="hljs-built_in">Boolean</span><br></code></pre></td></tr></table></figure>
+
+<p>C++ 侧用下面的代码替换实验版 JNI 文件（沿用 2.3 的注册结构，新增全局 vm、日志线程及其注册项；若仍保留 <code>nativePrintThread</code>，维持原导出或一并注册均可）：</p>
+<figure class="highlight cpp"><table><tr><td class="code"><pre><code class="hljs cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;jni.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;android/log.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;thread&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;unistd.h&gt;</span></span><br><br><span class="hljs-meta">#<span class="hljs-keyword">define</span> TAG <span class="hljs-string">&quot;JNIPlayer&quot;</span></span><br><br><span class="hljs-keyword">namespace</span> &#123;<br><br>JavaVM* gVm = <span class="hljs-literal">nullptr</span>;  <span class="hljs-comment">// 进程唯一，由 JNI_OnLoad 保存</span><br><br><span class="hljs-function">jlong JNICALL <span class="hljs-title">getDuration</span><span class="hljs-params">(JNIEnv*, jobject)</span> </span>&#123;<br>    <span class="hljs-keyword">return</span> <span class="hljs-number">180000</span>;<br>&#125;<br><br><span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">logThreadMain</span><span class="hljs-params">()</span> </span>&#123;<br>    JNIEnv* env = <span class="hljs-literal">nullptr</span>;<br>    <span class="hljs-comment">// TODO(human): 将本线程接入 gVm，取得该线程自己的 env。</span><br>    <span class="hljs-comment">//   1) 接入失败时提前返回，不执行函数末尾的日志；</span><br>    <span class="hljs-comment">//   2) 用 __android_log_print 输出本线程 TID 与 env 的指针值，证明 env 可用；</span><br>    <span class="hljs-comment">//   3) 退出前归还接入时占用的资源。</span><br><br>    __android_log_print(ANDROID_LOG_INFO, TAG, <span class="hljs-string">&quot;logThread exits&quot;</span>);<br>&#125;<br><br><span class="hljs-function">jboolean JNICALL <span class="hljs-title">startLogThread</span><span class="hljs-params">(JNIEnv*, jobject)</span> </span>&#123;<br>    <span class="hljs-function">std::thread <span class="hljs-title">worker</span><span class="hljs-params">(logThreadMain)</span></span>;<br>    worker.<span class="hljs-built_in">detach</span>();<br>    <span class="hljs-keyword">return</span> JNI_TRUE;<br>&#125;<br><br><span class="hljs-type">const</span> JNINativeMethod kMethods[] = &#123;<br>    &#123;<span class="hljs-string">&quot;nativeGetDuration&quot;</span>, <span class="hljs-string">&quot;()J&quot;</span>, <span class="hljs-keyword">reinterpret_cast</span>&lt;<span class="hljs-type">void</span>*&gt;(getDuration)&#125;,<br>    &#123;<span class="hljs-string">&quot;nativeStartLogThread&quot;</span>, <span class="hljs-string">&quot;()Z&quot;</span>, <span class="hljs-keyword">reinterpret_cast</span>&lt;<span class="hljs-type">void</span>*&gt;(startLogThread)&#125;,<br>&#125;;<br><br>&#125;  <span class="hljs-comment">// namespace</span><br><br><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span> <span class="hljs-function">JNIEXPORT jint JNICALL <span class="hljs-title">JNI_OnLoad</span><span class="hljs-params">(JavaVM* vm, <span class="hljs-type">void</span>*)</span> </span>&#123;<br>    JNIEnv* env = <span class="hljs-literal">nullptr</span>;<br>    <span class="hljs-keyword">if</span> (vm-&gt;<span class="hljs-built_in">GetEnv</span>(<span class="hljs-keyword">reinterpret_cast</span>&lt;<span class="hljs-type">void</span>**&gt;(&amp;env), JNI_VERSION_1_6) != JNI_OK) &#123;<br>        <span class="hljs-keyword">return</span> JNI_ERR;<br>    &#125;<br>    gVm = vm;  <span class="hljs-comment">// 本课新增：保存进程唯一的 JavaVM</span><br><br>    jclass playerClass = env-&gt;<span class="hljs-built_in">FindClass</span>(<span class="hljs-string">&quot;com/example/player/NativePlayer&quot;</span>);<br>    <span class="hljs-keyword">if</span> (playerClass == <span class="hljs-literal">nullptr</span>) &#123;<br>        <span class="hljs-keyword">return</span> JNI_ERR;<br>    &#125;<br><br>    <span class="hljs-type">const</span> jint result = env-&gt;<span class="hljs-built_in">RegisterNatives</span>(<br>        playerClass, kMethods, <span class="hljs-keyword">sizeof</span>(kMethods) / <span class="hljs-keyword">sizeof</span>(kMethods[<span class="hljs-number">0</span>]));<br>    env-&gt;<span class="hljs-built_in">DeleteLocalRef</span>(playerClass);<br>    <span class="hljs-keyword">return</span> result == JNI_OK ? JNI_VERSION_1_6 : JNI_ERR;<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>在 <code>MainActivity</code> 的 <code>onCreate()</code> 中调用一次 <code>player.nativeStartLogThread()</code>。</p>
+<h2 id="5-AOSP-源码对照"><a href="#5-AOSP-源码对照" class="headerlink" title="5. AOSP 源码对照"></a>5. AOSP 源码对照</h2><p>在 ART 里核对三件事：<code>JavaVMExt::AttachCurrentThread</code> 如何为调用线程建立 <code>JniEnv</code>；<code>Thread::Attach</code> 如何把 <code>args.name</code> 登记成 ART 线程名；NDK <code>jni.h</code> 中 <code>JNIInvokeInterface</code> 与 <code>JNINativeInterface</code> 两张函数表的规模差距。</p>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/runtime/java_vm_ext.cc">ART JavaVMExt 与 AttachCurrentThread</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/runtime/thread.cc">ART Thread::Attach 与线程状态</a></li>
+<li><a target="_blank" rel="noopener" href="https://developer.android.com/ndk/guides/jni-tips#threads">NDK JNI 指南：Threads 一节</a></li>
+</ul>
+<h2 id="6-实验与故障定位"><a href="#6-实验与故障定位" class="headerlink" title="6. 实验与故障定位"></a>6. 实验与故障定位</h2><p>每次改动后重新构建并冷启动 App。先在 <code>JNI_OnLoad</code> 里加一条日志输出 vm 与 env 的指针值，再启动日志线程对照。以下是预期。</p>
+<table>
+<thead>
+<tr>
+<th>实验</th>
+<th>改动</th>
+<th>预期</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>练习代码按提示实现</td>
+<td><code>AttachCurrentThread</code> 返回 <code>JNI_OK</code>；日志输出 TID 与 env 指针；与 <code>JNI_OnLoad</code> 日志对照：vm 相同、env 不同</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>logThreadMain</code> 开头先调一次 <code>GetEnv</code></td>
+<td>未接入线程返回 <code>JNI_EDETACHED</code>（-2），随后 Attach 成功</td>
+</tr>
+<tr>
+<td>C</td>
+<td>不调用 <code>DetachCurrentThread</code></td>
+<td>预测题：现代 ART 经 pthread 析构在线程退出时自动分离，通常不崩溃；但显式 Detach 才符合规范，并保证挂起异常与 Monitor 及时清理</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把主线程的 env 存全局，在 <code>logThreadMain</code> 直接使用</td>
+<td>违反 JNI 规范的未定义行为：轻则 ART 检查报错，重则崩溃或数据损坏。这是跨线程使用 JNIEnv 的反面教材</td>
+</tr>
+</tbody></table>
+<p>排查接入失败时，先确认 <code>gVm</code> 已在 <code>JNI_OnLoad</code> 中赋值——若 <code>loadLibrary</code> 之前就调用了 <code>nativeStartLogThread</code> 之外任何依赖 gVm 的路径，指针仍是空。</p>
+<h2 id="7-作业"><a href="#7-作业" class="headerlink" title="7. 作业"></a>7. 作业</h2><p>补完并提交课堂练习 <code>logThreadMain</code>。然后让 <code>MainActivity</code> 连续启动两个日志线程，提交 Logcat：证明两个 worker 各自拿到互不相同的 env 指针、且都与 <code>JNI_OnLoad</code> 的 env 不同，而 vm 指针一致。思考题：为什么 <code>JavaVM</code> 可以作为全局变量跨线程使用，而 <code>JNIEnv</code> 不行？用「发放／归还」的说法各写一句。</p>
+<p>提交时若已有设备，附日期、设备&#x2F;API、ABI、构建版本与完整 Logcat；若暂无设备，先提交代码和对实验 A–D 的预测。</p>
+<p>本课课堂练习与日志待提交。练习完成后，2.5 将讨论局部引用、全局引用与弱全局引用——<code>logThreadMain</code> 里如果调 <code>FindClass</code>，得到的 <code>jclass</code> 正是下一个课题的引子。</p>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#2-4-JavaVM-%E4%B8%8E-JNIEnv"><span class="toc-text">2.4 JavaVM 与 JNIEnv</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%B8%80%E4%B8%AA%E8%BF%9B%E7%A8%8B%E4%B8%80%E4%B8%AA-JavaVM%EF%BC%8C%E4%B8%80%E4%B8%AA%E7%BA%BF%E7%A8%8B%E4%B8%80%E4%B8%AA-JNIEnv"><span class="toc-text">1. 一个进程一个 JavaVM，一个线程一个 JNIEnv</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-GetEnv-%E7%9A%84%E7%9C%9F%E5%AE%9E%E8%AF%AD%E4%B9%89"><span class="toc-text">2. GetEnv 的真实语义</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E7%BA%AF-native-%E7%BA%BF%E7%A8%8B%E7%9A%84%E6%8E%A5%E5%85%A5%E4%B8%8E%E5%BD%92%E8%BF%98"><span class="toc-text">3. 纯 native 线程的接入与归还</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E8%AF%BE%E5%A0%82%E7%BB%83%E4%B9%A0%EF%BC%9A%E7%BB%99%E6%92%AD%E6%94%BE%E5%99%A8%E5%8A%A0%E4%B8%80%E4%B8%AA-native-%E6%97%A5%E5%BF%97%E7%BA%BF%E7%A8%8B"><span class="toc-text">4. 课堂练习：给播放器加一个 native 日志线程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-AOSP-%E6%BA%90%E7%A0%81%E5%AF%B9%E7%85%A7"><span class="toc-text">5. AOSP 源码对照</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E5%AE%9E%E9%AA%8C%E4%B8%8E%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D"><span class="toc-text">6. 实验与故障定位</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E4%BD%9C%E4%B8%9A"><span class="toc-text">7. 作业</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

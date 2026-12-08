@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="ch01 · 观察系统：建立进程地图（实操笔记） 完成于 2026-11-15 · 方法：纯命令观察，零源码改动 · 模拟器实测数据  1. 进程家谱（实测 PID）init (PID 1) ← 内核拉起的第一个进程 ├── servicemanager (1528)     Binder 电话簿：名字 → 服务遥控器 │   (hwservicemanager&#x2F;vndservicemanager">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/android/AOSP/Android-10/%E7%AC%AC01%E7%AB%A0-%E8%BF%9B%E7%A8%8B%E5%9C%B0%E5%9B%BE.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="ch01 · 观察系统：建立进程地图（实操笔记） 完成于 2026-11-15 · 方法：纯命令观察，零源码改动 · 模拟器实测数据  1. 进程家谱（实测 PID）init (PID 1) ← 内核拉起的第一个进程 ├── servicemanager (1528)     Binder 电话簿：名字 → 服务遥控器 │   (hwservicemanager&#x2F;vndservicemanager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-11-30T08:55:40.266Z">
+<meta property="article:modified_time" content="2026-11-30T08:55:40.266Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/android/AOSP/Android-10/%E7%AC%AC01%E7%AB%A0-%E8%BF%9B%E7%A8%8B%E5%9C%B0%E5%9B%BE.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="ch01-·-观察系统：建立进程地图（实操笔记）"><a href="#ch01-·-观察系统：建立进程地图（实操笔记）" class="headerlink" title="ch01 · 观察系统：建立进程地图（实操笔记）"></a>ch01 · 观察系统：建立进程地图（实操笔记）</h1><blockquote>
+<p>完成于 2026-11-15 · 方法：纯命令观察，零源码改动 · 模拟器实测数据</p>
+</blockquote>
+<h2 id="1-进程家谱（实测-PID）"><a href="#1-进程家谱（实测-PID）" class="headerlink" title="1. 进程家谱（实测 PID）"></a>1. 进程家谱（实测 PID）</h2><figure class="highlight dns"><table><tr><td class="code"><pre><code class="hljs dns">init <span class="hljs-punctuation">(</span>PID <span class="hljs-number">1</span><span class="hljs-punctuation">)</span> ← 内核拉起的第一个进程<br> ├── servicemanager <span class="hljs-punctuation">(</span><span class="hljs-number">1528</span><span class="hljs-punctuation">)</span>     Binder 电话簿：名字 → 服务遥控器<br> │   <span class="hljs-punctuation">(</span>hwservicemanager/vndservicemanager 是硬件/厂商服务各自的电话簿<span class="hljs-punctuation">)</span><br> ├── zygote64 <span class="hljs-punctuation">(</span><span class="hljs-number">3470</span><span class="hljs-punctuation">)</span> ──┬─ system_server <span class="hljs-punctuation">(</span><span class="hljs-number">3503</span><span class="hljs-punctuation">)</span>   ~<span class="hljs-number">165</span> 个系统服务的家<br> │                     ├─ com.android.settings <span class="hljs-punctuation">(</span><span class="hljs-number">3793</span><span class="hljs-punctuation">)</span>          ← fork 现场围观<br> │                     └─ com.android.settings.intelligence<br> ├── zygote <span class="hljs-punctuation">(</span><span class="hljs-number">3471</span><span class="hljs-punctuation">)</span> ─────── webview_zygote（<span class="hljs-number">32</span> 位孵化线）<br> └── logd / adbd / ...<br></code></pre></td></tr></table></figure>
+
+<p>关键认知：</p>
+<ul>
+<li><strong>system_server 也是 zygote 孵出来的</strong>（PPID&#x3D;3470 实测）</li>
+<li>app 进程不是”安装”出来的，是 zygote <strong>fork</strong> 出来的 → 出生自带 ART + 已加载的 framework 类，这是 app 启动快的根本原因</li>
+<li>全系统共约 166 个进程，绝大部分是 app</li>
+</ul>
+<h2 id="2-service-list：getSystemService-的真相"><a href="#2-service-list：getSystemService-的真相" class="headerlink" title="2. service list：getSystemService 的真相"></a>2. service list：getSystemService 的真相</h2><ul>
+<li>共 <strong>165 个</strong> Binder 服务</li>
+<li>接口名全是 <code>I</code> 开头的 AIDL 接口（IActivityManager&#x2F;IAlarmManager&#x2F;IWindowManager…）→ <strong>与 app 里写的 AIDL 是同一套机制</strong></li>
+<li><code>getSystemService(ALARM_SERVICE)</code> 本质 &#x3D; 拿名字查 servicemanager → 得到 Binder 代理（遥控器）→ 每次调用跨进程打到 system_server 真身</li>
+</ul>
+<h2 id="3-dumpsys-三板斧（实测输出摘要）"><a href="#3-dumpsys-三板斧（实测输出摘要）" class="headerlink" title="3. dumpsys 三板斧（实测输出摘要）"></a>3. dumpsys 三板斧（实测输出摘要）</h2><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>看什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dumpsys activity activities | grep -E &quot;Hist #|mResumedActivity&quot;</code></td>
+<td>AMS 的 Task 栈，谁是 mResumedActivity</td>
+</tr>
+<tr>
+<td><code>dumpsys window | grep -iE &quot;mcurrentfocus|mfocusedapp&quot;</code></td>
+<td>WMS 眼中持有屏幕的窗口</td>
+</tr>
+<tr>
+<td><code>dumpsys window windows | grep &quot;Window #&quot;</code></td>
+<td>全部窗口，按栈序排列</td>
+</tr>
+</tbody></table>
+<p>实测窗口栈：<code>Wallpaper → Launcher → Settings(focus) → Assist → StatusBar → NavBar</code></p>
+<p><strong>惊艳细节</strong>：WMS <code>mFocusedApp</code> 的 token 里嵌着 <code>ActivityRecord{e494f44 ... t3}</code>，与 AMS dump 里的 <code>e494f44</code> 是同一对象引用——两个服务通过 token 共享对 Activity 的认知，和 ch06 将读到的源码完全对得上。</p>
+<h2 id="4-踩坑记录"><a href="#4-踩坑记录" class="headerlink" title="4. 踩坑记录"></a>4. 踩坑记录</h2><ul>
+<li><strong>Android 10 里 <code>mCurrentFocus</code> 不在 <code>dumpsys window windows</code> 里</strong>（那是逐窗口列表），要查 <code>dumpsys window</code> 主报告</li>
+<li>dumpsys 字段名每版都会变，姿势：先看原始输出再 grep，别硬记字段名</li>
+</ul>
+<h2 id="5-验收自测（合上笔记回答）"><a href="#5-验收自测（合上笔记回答）" class="headerlink" title="5. 验收自测（合上笔记回答）"></a>5. 验收自测（合上笔记回答）</h2><ol>
+<li>点一下桌面图标，哪些进程参与？各自做什么？<blockquote>
+<p>Launcher 收点击 → AMS(system_server) 决策 → zygote fork 新进程 → 新进程建 Activity → WMS 排窗口焦点 → 全程查 servicemanager 找彼此</p>
+</blockquote>
+</li>
+<li>app 启动为什么快？<blockquote>
+<p>fork zygote，继承已加载的 ART 和 framework 类</p>
+</blockquote>
+</li>
+<li><code>getSystemService()</code> 返回的对象是什么？<blockquote>
+<p>Binder 代理（遥控器），真身在 system_server</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="6-下一章"><a href="#6-下一章" class="headerlink" title="6. 下一章"></a>6. 下一章</h2><p>ch02 · 第一个改动：改 Settings 文案 → 单模块增量编译 → 部署验证（第一个”改源码”闭环）</p>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#ch01-%C2%B7-%E8%A7%82%E5%AF%9F%E7%B3%BB%E7%BB%9F%EF%BC%9A%E5%BB%BA%E7%AB%8B%E8%BF%9B%E7%A8%8B%E5%9C%B0%E5%9B%BE%EF%BC%88%E5%AE%9E%E6%93%8D%E7%AC%94%E8%AE%B0%EF%BC%89"><span class="toc-text">ch01 · 观察系统：建立进程地图（实操笔记）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E8%BF%9B%E7%A8%8B%E5%AE%B6%E8%B0%B1%EF%BC%88%E5%AE%9E%E6%B5%8B-PID%EF%BC%89"><span class="toc-text">1. 进程家谱（实测 PID）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-service-list%EF%BC%9AgetSystemService-%E7%9A%84%E7%9C%9F%E7%9B%B8"><span class="toc-text">2. service list：getSystemService 的真相</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-dumpsys-%E4%B8%89%E6%9D%BF%E6%96%A7%EF%BC%88%E5%AE%9E%E6%B5%8B%E8%BE%93%E5%87%BA%E6%91%98%E8%A6%81%EF%BC%89"><span class="toc-text">3. dumpsys 三板斧（实测输出摘要）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E8%B8%A9%E5%9D%91%E8%AE%B0%E5%BD%95"><span class="toc-text">4. 踩坑记录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E9%AA%8C%E6%94%B6%E8%87%AA%E6%B5%8B%EF%BC%88%E5%90%88%E4%B8%8A%E7%AC%94%E8%AE%B0%E5%9B%9E%E7%AD%94%EF%BC%89"><span class="toc-text">5. 验收自测（合上笔记回答）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E4%B8%8B%E4%B8%80%E7%AB%A0"><span class="toc-text">6. 下一章</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

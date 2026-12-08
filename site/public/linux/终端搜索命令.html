@@ -1,0 +1,424 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="终端搜索命令：grep &#x2F; find &#x2F; rg 使用方法 创建于 2026-11-15 · 以 GNU grep 语法为准（各发行版通用）· 文末有本机环境说明  1. grep：在文件内容里找文本基本形态： grep [选项] &#x27;模式&#x27; 文件...grep [选项] &#x27;模式&#x27;          # 从 stdin 读，常接在管道后面">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="终端搜索命令：grep &#x2F; find &#x2F; rg 使用方法 创建于 2026-11-15 · 以 GNU grep 语法为准（各发行版通用）· 文末有本机环境说明  1. grep：在文件内容里找文本基本形态： grep [选项] &#x27;模式&#x27; 文件...grep [选项] &#x27;模式&#x27;          # 从 stdin 读，常接在管道后面">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-11-30T07:25:33.996Z">
+<meta property="article:modified_time" content="2026-11-30T07:25:33.996Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="终端搜索命令：grep-find-rg-使用方法"><a href="#终端搜索命令：grep-find-rg-使用方法" class="headerlink" title="终端搜索命令：grep &#x2F; find &#x2F; rg 使用方法"></a>终端搜索命令：grep &#x2F; find &#x2F; rg 使用方法</h1><blockquote>
+<p>创建于 2026-11-15 · 以 GNU grep 语法为准（各发行版通用）· 文末有本机环境说明</p>
+</blockquote>
+<h2 id="1-grep：在文件内容里找文本"><a href="#1-grep：在文件内容里找文本" class="headerlink" title="1. grep：在文件内容里找文本"></a>1. grep：在文件内容里找文本</h2><p>基本形态：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">grep [选项] <span class="hljs-string">&#x27;模式&#x27;</span> 文件...<br>grep [选项] <span class="hljs-string">&#x27;模式&#x27;</span>          <span class="hljs-comment"># 从 stdin 读，常接在管道后面</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="1-1-最常用的选项"><a href="#1-1-最常用的选项" class="headerlink" title="1.1 最常用的选项"></a>1.1 最常用的选项</h3><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>作用</th>
+<th>记法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-i</code></td>
+<td>忽略大小写</td>
+<td><strong>i</strong>gnore case</td>
+</tr>
+<tr>
+<td><code>-n</code></td>
+<td>显示行号</td>
+<td><strong>n</strong>umber</td>
+</tr>
+<tr>
+<td><code>-r</code> &#x2F; <code>-R</code></td>
+<td>递归搜整个目录</td>
+<td><strong>r</strong>ecursive</td>
+</tr>
+<tr>
+<td><code>-w</code></td>
+<td>全词匹配（<code>cat</code> 不会命中 <code>category</code>）</td>
+<td><strong>w</strong>ord</td>
+</tr>
+<tr>
+<td><code>-v</code></td>
+<td>反选：显示<strong>不</strong>匹配的行</td>
+<td>in<strong>v</strong>ert</td>
+</tr>
+<tr>
+<td><code>-c</code></td>
+<td>只统计每个文件匹配了多少行</td>
+<td><strong>c</strong>ount</td>
+</tr>
+<tr>
+<td><code>-l</code></td>
+<td>只列出含有匹配的文件名（大写 L 是”不含”）</td>
+<td><strong>l</strong>ist</td>
+</tr>
+<tr>
+<td><code>-o</code></td>
+<td>只输出匹配到的片段本身，不输出整行</td>
+<td><strong>o</strong>nly</td>
+</tr>
+<tr>
+<td><code>-E</code></td>
+<td>扩展正则（<code>|</code>、<code>+</code>、<code>?</code>、<code>()</code> 直接写）</td>
+<td><strong>E</strong>xtended</td>
+</tr>
+<tr>
+<td><code>-F</code></td>
+<td>按纯文本搜，不解析正则（搜 <code>$</code>、<code>.</code> 这类符号时最省心）</td>
+<td><strong>F</strong>ixed</td>
+</tr>
+<tr>
+<td><code>-A n</code> &#x2F; <code>-B n</code> &#x2F; <code>-C n</code></td>
+<td>显示匹配行的后 &#x2F; 前 &#x2F; 前后各 n 行上下文</td>
+<td><strong>A</strong>fter &#x2F; <strong>B</strong>efore &#x2F; <strong>C</strong>ontext</td>
+</tr>
+<tr>
+<td><code>--color=auto</code></td>
+<td>匹配处高亮（很多发行版已默认）</td>
+<td></td>
+</tr>
+<tr>
+<td><code>-h</code> &#x2F; <code>-H</code></td>
+<td>多文件时不显示 &#x2F; 强制显示文件名前缀</td>
+<td></td>
+</tr>
+</tbody></table>
+<h3 id="1-2-常用组合（背下这几条够用-90-场景）"><a href="#1-2-常用组合（背下这几条够用-90-场景）" class="headerlink" title="1.2 常用组合（背下这几条够用 90% 场景）"></a>1.2 常用组合（背下这几条够用 90% 场景）</h3><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 在单个文件里找，带行号</span><br>grep -n <span class="hljs-string">&#x27;TODO&#x27;</span> main.c<br><br><span class="hljs-comment"># 递归搜整个目录，只搜 .java 文件</span><br>grep -rn <span class="hljs-string">&#x27;bindService&#x27;</span> src/ --include=<span class="hljs-string">&#x27;*.java&#x27;</span><br><br><span class="hljs-comment"># 递归搜，但跳过 .git 和 build 目录</span><br>grep -rn <span class="hljs-string">&#x27;mFocusedApp&#x27;</span> . --exclude-dir=&#123;.git,build,out&#125;<br><br><span class="hljs-comment"># 忽略大小写 + 全词匹配</span><br>grep -inw <span class="hljs-string">&#x27;error&#x27;</span> log.txt<br><br><span class="hljs-comment"># 管道过滤：上一条命令的输出里找</span><br>dumpsys window | grep -iE <span class="hljs-string">&#x27;mCurrentFocus|mFocusedApp&#x27;</span><br>ps -A | grep zygote<br><br><span class="hljs-comment"># 数一下匹配行数（不打开文件）</span><br>grep -c <span class="hljs-string">&#x27;W/ActivityManager&#x27;</span> logcat.txt<br><br><span class="hljs-comment"># 找出哪些文件含这个串（配合后续批量处理）</span><br>grep -rl <span class="hljs-string">&#x27;http://&#x27;</span> src/<br><br><span class="hljs-comment"># 反选：看日志里除 DEBUG 以外的行</span><br>grep -v <span class="hljs-string">&#x27;DEBUG&#x27;</span> app.log<br><br><span class="hljs-comment"># 看匹配处前后各 3 行上下文（读代码定位调用点）</span><br>grep -nC 3 <span class="hljs-string">&#x27;startActivity&#x27;</span> ActivityManagerService.java<br><br><span class="hljs-comment"># 只提取匹配片段本身：从 ini 里抠出所有 key = 后面的值</span><br>grep -oE <span class="hljs-string">&#x27;^[a-z_]+ =&#x27;</span> config.ini<br></code></pre></td></tr></table></figure>
+
+<h3 id="1-3-正则速查（grep-用的是-POSIX-正则，不是-PCRE）"><a href="#1-3-正则速查（grep-用的是-POSIX-正则，不是-PCRE）" class="headerlink" title="1.3 正则速查（grep 用的是 POSIX 正则，不是 PCRE）"></a>1.3 正则速查（grep 用的是 POSIX 正则，不是 PCRE）</h3><table>
+<thead>
+<tr>
+<th>意图</th>
+<th>写法（配 <code>-E</code>）</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>任意单个字符</td>
+<td><code>.</code></td>
+<td><code>ab.</code> 匹配 <code>abc</code>、<code>abx</code></td>
+</tr>
+<tr>
+<td>任意多次 &#x2F; 一次以上 &#x2F; 可选</td>
+<td><code>*</code> &#x2F; <code>+</code> &#x2F; <code>?</code></td>
+<td><code>go+gle</code> 匹配 <code>gogle</code>、<code>google</code>（o ≥ 1）；<code>colou?r</code> 匹配 <code>color</code>、<code>colour</code></td>
+</tr>
+<tr>
+<td>一组候选</td>
+<td><code>|</code>（不加 <code>-E</code> 时）或 &#96;</td>
+<td><code>（加 </code>-E&#96;）</td>
+</tr>
+<tr>
+<td>分组</td>
+<td><code>( )</code></td>
+<td><code>grep -E &#39;(ab)+&#39; </code></td>
+</tr>
+<tr>
+<td>行首 &#x2F; 行尾</td>
+<td><code>^</code> &#x2F; <code>$</code></td>
+<td><code>^import</code>、<code>};$</code></td>
+</tr>
+<tr>
+<td>字符集合</td>
+<td><code>[ ]</code>，<code>[^ ]</code> 取反</td>
+<td><code>[0-9]{3}</code>（<code>{n}</code> 需 <code>-E</code>）</td>
+</tr>
+<tr>
+<td>词边界</td>
+<td><code>\&lt;</code> <code>\&gt;</code> 或直接用 <code>-w</code></td>
+<td><code>\&lt;cat\&gt;</code></td>
+</tr>
+<tr>
+<td>转义特殊字符</td>
+<td>前加 <code>\</code></td>
+<td>搜字面 <code>.</code> 写 <code>\.</code>，或不带 <code>-E</code> 时多数符号本来就是字面量</td>
+</tr>
+</tbody></table>
+<p>不写 <code>-E</code> 时是”基础正则”（BRE）：<code>+ ? ( ) { } |</code> 都要加反斜杠才生效，容易踩坑——<strong>建议日常一律加 <code>-E</code></strong>，语法和主流语言一致。</p>
+<h3 id="1-4-二进制-压缩文件"><a href="#1-4-二进制-压缩文件" class="headerlink" title="1.4 二进制 &#x2F; 压缩文件"></a>1.4 二进制 &#x2F; 压缩文件</h3><ul>
+<li>grep 碰到二进制文件默认只提示 <code>Binary file ... matches</code>；加 <code>-a</code> 当文本强行搜。</li>
+<li>搜压缩包内容用 <code>zgrep</code>（gzip）、<code>zgrep</code> 配合 <code>.gz</code>；ugrep&#x2F;ripgrep 见 §4。</li>
+</ul>
+<h2 id="2-find：按”文件属性”找文件"><a href="#2-find：按”文件属性”找文件" class="headerlink" title="2. find：按”文件属性”找文件"></a>2. find：按”文件属性”找文件</h2><p>grep 找<strong>内容</strong>，find 找<strong>文件本身</strong>（名字、大小、时间）。</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 基本形态：从哪个目录开始，按什么条件，找到后做什么</span><br>find 起始目录 [条件...] [-<span class="hljs-built_in">exec</span> 命令 &#123;&#125; \;]<br><br><span class="hljs-comment"># 按名字（-iname 忽略大小写）</span><br>find ~/aosp -name <span class="hljs-string">&#x27;Android.bp&#x27;</span><br>find . -iname <span class="hljs-string">&#x27;*.md&#x27;</span><br><br><span class="hljs-comment"># 多条件：-o 是&quot;或&quot;，默认是&quot;与&quot;；! 是&quot;非&quot;</span><br>find src -name <span class="hljs-string">&#x27;*.java&#x27;</span> -o -name <span class="hljs-string">&#x27;*.kt&#x27;</span><br>find . -name <span class="hljs-string">&#x27;*.tmp&#x27;</span> ! -path <span class="hljs-string">&#x27;./.git/*&#x27;</span><br><br><span class="hljs-comment"># 按大小：大于 100M 的文件（+是大于，-是小于，c=字节）</span><br>find ~ -size +100M<br><br><span class="hljs-comment"># 按修改时间：最近 1 天内改过的文件（+n 是 n 天前以前）</span><br>find src -mtime -1<br><br><span class="hljs-comment"># 找到后对每个文件执行命令（&#123;&#125; 是占位符）</span><br>find src -name <span class="hljs-string">&#x27;*.log&#x27;</span> -delete<br>find . -name <span class="hljs-string">&#x27;*.bak&#x27;</span> -<span class="hljs-built_in">exec</span> <span class="hljs-built_in">rm</span> -i &#123;&#125; \;<br><span class="hljs-comment"># 换成 + 表示把多个文件一次性塞给命令，更快</span><br>find . -name <span class="hljs-string">&#x27;*.java&#x27;</span> -<span class="hljs-built_in">exec</span> grep -l <span class="hljs-string">&#x27;TODO&#x27;</span> &#123;&#125; +<br></code></pre></td></tr></table></figure>
+
+<h2 id="3-其他找文件的途径"><a href="#3-其他找文件的途径" class="headerlink" title="3. 其他找文件的途径"></a>3. 其他找文件的途径</h2><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>找什么</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>which</code></td>
+<td>命令的可执行文件路径</td>
+<td><code>which python3</code></td>
+</tr>
+<tr>
+<td><code>whereis</code></td>
+<td>二进制 + 源码 + man 手册</td>
+<td><code>whereis grep</code></td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>shell 眼中这个命令是什么（别名&#x2F;内建&#x2F;文件）</td>
+<td><code>type ls</code></td>
+</tr>
+<tr>
+<td><code>locate</code></td>
+<td>全盘文件名数据库（快但可能过期，需 <code>updatedb</code>；本机未装）</td>
+<td><code>locate Android.bp</code></td>
+</tr>
+<tr>
+<td><code>fd</code></td>
+<td>find 的现代替代品，语法更简洁（本机未装）</td>
+<td><code>fd Android.bp</code></td>
+</tr>
+</tbody></table>
+<h2 id="4-ripgrep（rg）：现代版-grep，搜代码首选"><a href="#4-ripgrep（rg）：现代版-grep，搜代码首选" class="headerlink" title="4. ripgrep（rg）：现代版 grep，搜代码首选"></a>4. ripgrep（rg）：现代版 grep，搜代码首选</h2><p>本机已装 <code>rg</code>。速度快（Rust 实现、多线程、默认递归、默认尊重 .gitignore），日常搜代码比 <code>grep -r</code> 舒服得多：</p>
+<h3 id="安装"><a href="#安装" class="headerlink" title="安装"></a>安装</h3><p><code>sudo apt install ripgrep</code>安装 ripgrep</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 等价于 grep -rn --exclude-dir=.git，但快得多且自动跳过 gitignore 的文件</span><br>rg <span class="hljs-string">&#x27;bindService&#x27;</span><br><br><span class="hljs-comment"># 只搜 .java 文件（-t 按类型，--type-list 看全部类型）</span><br>rg -t java <span class="hljs-string">&#x27;bindService&#x27;</span><br><br><span class="hljs-comment"># 显示上下文各 2 行</span><br>rg -C 2 <span class="hljs-string">&#x27;mFocusedApp&#x27;</span><br><br><span class="hljs-comment"># 忽略大小写、全词</span><br>rg -iw <span class="hljs-string">&#x27;error&#x27;</span><br><br><span class="hljs-comment"># 只列出文件名 / 只数匹配数</span><br>rg -l <span class="hljs-string">&#x27;TODO&#x27;</span><br>rg -c <span class="hljs-string">&#x27;TODO&#x27;</span><br><br><span class="hljs-comment"># 用 PCRE 正则（支持前后瞻 (?=...) 等）</span><br>rg -P <span class="hljs-string">&#x27;foo(?=bar)&#x27;</span><br><br><span class="hljs-comment"># 不尊重 .gitignore、搜隐藏文件（行为对齐 grep -r）</span><br>rg -uu <span class="hljs-string">&#x27;pattern&#x27;</span><br></code></pre></td></tr></table></figure>
+
+<p><code>fzf</code>（通用模糊筛选器，本机已装）：任何命令的输出接 <code>| fzf</code> 即可交互式模糊搜索选中一行，例如 <code>ps -A | fzf</code>、<code>history | fzf</code>。</p>
+<h2 id="5-踩坑记录"><a href="#5-踩坑记录" class="headerlink" title="5. 踩坑记录"></a>5. 踩坑记录</h2><ul>
+<li><strong>基础正则忘了加 <code>-E</code></strong>：<code>grep &#39;cat|dog&#39; file</code> 一条都搜不到（<code>\|</code> 才行），或者把 <code>.</code> 当通配符误命中一堆。想搜字面 <code>.</code> 用 <code>grep -F &#39;v1.2&#39;</code> 最稳。</li>
+<li><strong><code>grep -r</code> 把 .git、build 产物、二进制全搜一遍</strong>：又慢又一堆噪音，记得 <code>--exclude-dir</code>，或直接换 <code>rg</code>。</li>
+<li><strong>把管道过滤和参数搞混</strong>：<code>grep &#39;x&#39; *.log</code> 是 grep 自己读文件；<code>cat a.log | grep x</code> 多一次无谓的 cat，脚本里直接写前一种。</li>
+<li><strong><code>-c</code> 数的是”匹配的行数”不是”匹配次数”</strong>：一行内命中 3 次也只计 1；要次数用 <code>grep -o &#39;x&#39; file | wc -l</code>。</li>
+<li><strong>大写 L 和小写 l</strong>：<code>-l</code> 列出<strong>有</strong>匹配的文件，<code>-L</code> 列出<strong>没有</strong>匹配的文件，急用时容易拿反。</li>
+<li><strong>find 的 <code>-exec</code> 结尾</strong>：<code>\;</code> 是每个文件执行一次，<code>+</code> 是攒一批执行（配合 grep&#x2F;grep -l 更快）；<code>\;</code> 忘写反斜杠会被 shell 吃掉。</li>
+<li><strong>find 按时间</strong>：<code>-mtime -1</code> 是”24 小时内”，<code>-mtime 1</code> 是”第 1 天整（24–48 小时前）”，<code>+1</code> 是”48 小时以前”——边界很容易搞错。</li>
+</ul>
+<h2 id="6-本机环境说明（实测于-2026-11-15）"><a href="#6-本机环境说明（实测于-2026-11-15）" class="headerlink" title="6. 本机环境说明（实测于 2026-11-15）"></a>6. 本机环境说明（实测于 2026-11-15）</h2><ul>
+<li>本机 <code>/usr/bin/grep</code> 实际是 <strong>ugrep 7.8.4</strong>（兼容 GNU grep 常用选项，另支持 <code>-z</code> 直接搜压缩包、<code>-P</code> PCRE 正则）。</li>
+<li><code>rg</code>（ripgrep）、<code>fzf</code> 已安装；<code>ack</code>、<code>locate</code>、<code>fd</code> 未安装。</li>
+</ul>
+<h2 id="7-一页速查"><a href="#7-一页速查" class="headerlink" title="7. 一页速查"></a>7. 一页速查</h2><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">grep -<span class="hljs-keyword">in</span> <span class="hljs-string">&#x27;err&#x27;</span> app.log            <span class="hljs-comment"># 忽略大小写 + 行号</span><br>grep -rn <span class="hljs-string">&#x27;foo&#x27;</span> src/ --include=<span class="hljs-string">&#x27;*.kt&#x27;</span>   <span class="hljs-comment"># 递归搜指定后缀</span><br>grep -rl <span class="hljs-string">&#x27;foo&#x27;</span> src/               <span class="hljs-comment"># 只要文件名列表</span><br>grep -v <span class="hljs-string">&#x27;DEBUG&#x27;</span> app.log           <span class="hljs-comment"># 反选</span><br>grep -nC 3 <span class="hljs-string">&#x27;bar&#x27;</span> file.c           <span class="hljs-comment"># 带前后 3 行上下文</span><br>grep -E <span class="hljs-string">&#x27;a|b|c&#x27;</span> file              <span class="hljs-comment"># 扩展正则</span><br>grep -F <span class="hljs-string">&#x27;v1.2.3&#x27;</span> file             <span class="hljs-comment"># 纯文本字面搜索</span><br>find . -name <span class="hljs-string">&#x27;*.log&#x27;</span> -mtime -1    <span class="hljs-comment"># 最近一天改动的 .log</span><br>find src -name <span class="hljs-string">&#x27;*.java&#x27;</span> -<span class="hljs-built_in">exec</span> grep -l <span class="hljs-string">&#x27;TODO&#x27;</span> &#123;&#125; +<br>rg -t java -C 2 <span class="hljs-string">&#x27;bindService&#x27;</span>     <span class="hljs-comment"># 现代替代，默认递归+跳过 gitignore</span><br>ps -A | fzf                       <span class="hljs-comment"># 交互式模糊筛选</span><br></code></pre></td></tr></table></figure>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4%EF%BC%9Agrep-find-rg-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><span class="toc-text">终端搜索命令：grep &#x2F; find &#x2F; rg 使用方法</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-grep%EF%BC%9A%E5%9C%A8%E6%96%87%E4%BB%B6%E5%86%85%E5%AE%B9%E9%87%8C%E6%89%BE%E6%96%87%E6%9C%AC"><span class="toc-text">1. grep：在文件内容里找文本</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E6%9C%80%E5%B8%B8%E7%94%A8%E7%9A%84%E9%80%89%E9%A1%B9"><span class="toc-text">1.1 最常用的选项</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E5%B8%B8%E7%94%A8%E7%BB%84%E5%90%88%EF%BC%88%E8%83%8C%E4%B8%8B%E8%BF%99%E5%87%A0%E6%9D%A1%E5%A4%9F%E7%94%A8-90-%E5%9C%BA%E6%99%AF%EF%BC%89"><span class="toc-text">1.2 常用组合（背下这几条够用 90% 场景）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E6%AD%A3%E5%88%99%E9%80%9F%E6%9F%A5%EF%BC%88grep-%E7%94%A8%E7%9A%84%E6%98%AF-POSIX-%E6%AD%A3%E5%88%99%EF%BC%8C%E4%B8%8D%E6%98%AF-PCRE%EF%BC%89"><span class="toc-text">1.3 正则速查（grep 用的是 POSIX 正则，不是 PCRE）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-4-%E4%BA%8C%E8%BF%9B%E5%88%B6-%E5%8E%8B%E7%BC%A9%E6%96%87%E4%BB%B6"><span class="toc-text">1.4 二进制 &#x2F; 压缩文件</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-find%EF%BC%9A%E6%8C%89%E2%80%9D%E6%96%87%E4%BB%B6%E5%B1%9E%E6%80%A7%E2%80%9D%E6%89%BE%E6%96%87%E4%BB%B6"><span class="toc-text">2. find：按”文件属性”找文件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%85%B6%E4%BB%96%E6%89%BE%E6%96%87%E4%BB%B6%E7%9A%84%E9%80%94%E5%BE%84"><span class="toc-text">3. 其他找文件的途径</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-ripgrep%EF%BC%88rg%EF%BC%89%EF%BC%9A%E7%8E%B0%E4%BB%A3%E7%89%88-grep%EF%BC%8C%E6%90%9C%E4%BB%A3%E7%A0%81%E9%A6%96%E9%80%89"><span class="toc-text">4. ripgrep（rg）：现代版 grep，搜代码首选</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%89%E8%A3%85"><span class="toc-text">安装</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E8%B8%A9%E5%9D%91%E8%AE%B0%E5%BD%95"><span class="toc-text">5. 踩坑记录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%9C%AC%E6%9C%BA%E7%8E%AF%E5%A2%83%E8%AF%B4%E6%98%8E%EF%BC%88%E5%AE%9E%E6%B5%8B%E4%BA%8E-2026-11-15%EF%BC%89"><span class="toc-text">6. 本机环境说明（实测于 2026-11-15）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E4%B8%80%E9%A1%B5%E9%80%9F%E6%9F%A5"><span class="toc-text">7. 一页速查</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

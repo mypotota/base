@@ -1,0 +1,430 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="2.2 System.loadLibrary 动态库加载原理已讲解。作业待提交。设备实测待补录。 sequenceDiagram   participant App as Kotlin &#x2F; Java   participant ART as Runtime &#x2F; ART   participant Loader as NativeLoader   participant Linker as Bion">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-2-loadLibrary.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="2.2 System.loadLibrary 动态库加载原理已讲解。作业待提交。设备实测待补录。 sequenceDiagram   participant App as Kotlin &#x2F; Java   participant ART as Runtime &#x2F; ART   participant Loader as NativeLoader   participant Linker as Bion">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-11-30T08:55:40.272Z">
+<meta property="article:modified_time" content="2026-11-30T08:55:40.272Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-2-loadLibrary.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="2-2-System-loadLibrary-动态库加载原理"><a href="#2-2-System-loadLibrary-动态库加载原理" class="headerlink" title="2.2 System.loadLibrary 动态库加载原理"></a>2.2 System.loadLibrary 动态库加载原理</h1><p><strong>已讲解。作业待提交。设备实测待补录。</strong></p>
+<pre class="mermaid">sequenceDiagram
+  participant App as Kotlin / Java
+  participant ART as Runtime / ART
+  participant Loader as NativeLoader
+  participant Linker as Bionic linker
+  App->>ART: System.loadLibrary("native-player")
+  ART->>Loader: 按 ClassLoader 定位并加载
+  Loader->>Linker: 选择命名空间并请求加载
+  Linker->>Linker: 映射段、解析依赖与符号、重定位、执行构造器
+  Linker-->>ART: 返回库句柄
+  ART->>ART: 查找并调用 JNI_OnLoad（若存在）
+  ART-->>App: 加载返回或抛出异常</pre>
+
+<h2 id="从库名到可执行代码"><a href="#从库名到可执行代码" class="headerlink" title="从库名到可执行代码"></a>从库名到可执行代码</h2><ul>
+<li><code>System.loadLibrary(&quot;avcodec&quot;)</code> 使用逻辑库名，常映射为 <code>libavcodec.so</code>。查找涉及调用者类与 ClassLoader。<code>System.load(path)</code> 接收实际存在的绝对路径。符合条件的 APK 可以直接提供库映射，查看 <code>nativeLibraryDir</code> 时要考虑这个路径。</li>
+<li>ELF 的 section 用于链接与分析，例如 <code>.text</code>、<code>.data</code>、<code>.rodata</code>、<code>.bss</code>、<code>.dynsym</code>。动态加载主要看 program header 的 <code>PT_LOAD</code> 段，通过虚拟内存映射建立代码和数据区域。<code>DT_NEEDED</code> 描述依赖，重定位把调用方的地址引用与当前进程内解析出的符号地址关联起来。</li>
+<li>假设 <code>libnative-player.so</code> 调用 <code>avformat_open_input</code>，链接器在可见库中解析 <code>libavformat.so</code> 提供的符号，然后应用对应重定位。依赖链可能继续经过 <code>avcodec</code>、<code>avutil</code> 或 <code>swresample</code>，实际依赖以每个产物的 <code>DT_NEEDED</code> 为准。依赖齐备、ABI 和名称正确且对命名空间可见时，可只显式调用 <code>System.loadLibrary(&quot;native-player&quot;)</code>。</li>
+<li>首次普通加载时，Bionic 通常先执行 ELF 构造器，ART 随后执行其找到的 <code>JNI_OnLoad</code>。<code>DT_NEEDED</code> 加载依赖不会逐个触发依赖库的 JNI 初始化。返回 <code>JNI_ERR</code> 会让 ART 报加载失败，先前执行的初始化没有自动回滚保证。</li>
+</ul>
+<h2 id="AOSP-源码入口"><a href="#AOSP-源码入口" class="headerlink" title="AOSP 源码入口"></a>AOSP 源码入口</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/libcore/+/refs/heads/main/ojluni/src/main/java/java/lang/System.java">System.loadLibrary</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/libcore/+/refs/heads/main/ojluni/src/main/java/java/lang/Runtime.java">Runtime.loadLibrary0、nativeLoad</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/openjdkjvm/OpenjdkJvm.cc">ART 的 JVM_NativeLoad 入口</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/runtime/jni/java_vm_ext.cc">ART LoadNativeLibrary</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/libnativeloader/native_loader.cpp">NativeLoader OpenNativeLibrary</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/bionic/+/refs/heads/main/linker/linker.cpp">Bionic do_dlopen、find_libraries、do_dlsym</a></li>
+</ul>
+<h2 id="七、实战：观察真实的动态库加载顺序"><a href="#七、实战：观察真实的动态库加载顺序" class="headerlink" title="七、实战：观察真实的动态库加载顺序"></a>七、实战：观察真实的动态库加载顺序</h2><p>继续使用上一节的 JNIPlayer 工程，不需要重新创建项目。</p>
+<h3 id="7-1-修改-NativePlayer-kt"><a href="#7-1-修改-NativePlayer-kt" class="headerlink" title="7.1 修改 NativePlayer.kt"></a>7.1 修改 NativePlayer.kt</h3><figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">package</span> com.example.player<br><br><span class="hljs-keyword">import</span> android.util.Log<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">NativePlayer</span> &#123;<br><br>    <span class="hljs-keyword">companion</span> <span class="hljs-keyword">object</span> &#123;<br>        <span class="hljs-keyword">init</span> &#123;<br>            Log.d(<span class="hljs-string">&quot;JNIPlayer&quot;</span>, <span class="hljs-string">&quot;1. 开始加载动态库&quot;</span>)<br><br>            System.loadLibrary(<span class="hljs-string">&quot;native-player&quot;</span>)<br><br>            Log.d(<span class="hljs-string">&quot;JNIPlayer&quot;</span>, <span class="hljs-string">&quot;4. 动态库加载完成&quot;</span>)<br>        &#125;<br>    &#125;<br><br>    <span class="hljs-keyword">external</span> <span class="hljs-function"><span class="hljs-keyword">fun</span> <span class="hljs-title">nativeGetDuration</span><span class="hljs-params">()</span></span>: <span class="hljs-built_in">Long</span><br>&#125;<br></code></pre></td></tr></table></figure>
+
+<h3 id="7-2-修改-native-player-jni-cpp"><a href="#7-2-修改-native-player-jni-cpp" class="headerlink" title="7.2 修改 native_player_jni.cpp"></a>7.2 修改 native_player_jni.cpp</h3><figure class="highlight cpp"><table><tr><td class="code"><pre><code class="hljs cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;jni.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;android/log.h&gt;</span></span><br><br><span class="hljs-meta">#<span class="hljs-keyword">define</span> TAG <span class="hljs-string">&quot;JNIPlayer&quot;</span></span><br><br>__attribute__((constructor))<br><span class="hljs-function"><span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title">onLibraryLoaded</span><span class="hljs-params">()</span> </span>&#123;<br>    __android_log_print(<br>        ANDROID_LOG_DEBUG,<br>        TAG,<br>        <span class="hljs-string">&quot;2. constructor 执行&quot;</span><br>    );<br>&#125;<br><br><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span><br><span class="hljs-function">JNIEXPORT jint JNICALL</span><br><span class="hljs-function"><span class="hljs-title">JNI_OnLoad</span><span class="hljs-params">(JavaVM* vm, <span class="hljs-type">void</span>* reserved)</span> </span>&#123;<br><br>    __android_log_print(<br>        ANDROID_LOG_DEBUG,<br>        TAG,<br>        <span class="hljs-string">&quot;3. JNI_OnLoad 执行&quot;</span><br>    );<br><br>    <span class="hljs-keyword">return</span> JNI_VERSION_1_6;<br>&#125;<br><br><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span><br><span class="hljs-function">JNIEXPORT jlong JNICALL</span><br><span class="hljs-function"><span class="hljs-title">Java_com_example_player_NativePlayer_nativeGetDuration</span><span class="hljs-params">(</span></span><br><span class="hljs-params"><span class="hljs-function">    JNIEnv* env,</span></span><br><span class="hljs-params"><span class="hljs-function">    jobject thiz</span></span><br><span class="hljs-params"><span class="hljs-function">)</span> </span>&#123;<br>    __android_log_print(<br>        ANDROID_LOG_DEBUG,<br>        TAG,<br>        <span class="hljs-string">&quot;5. nativeGetDuration 执行&quot;</span><br>    );<br><br>    <span class="hljs-keyword">return</span> <span class="hljs-number">180000</span>;<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<h3 id="7-3-在-MainActivity-中调用"><a href="#7-3-在-MainActivity-中调用" class="headerlink" title="7.3 在 MainActivity 中调用"></a>7.3 在 MainActivity 中调用</h3><figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">val</span> player = NativePlayer()<br><br><span class="hljs-keyword">val</span> duration = player.nativeGetDuration()<br><br>Log.d(<span class="hljs-string">&quot;JNIPlayer&quot;</span>, <span class="hljs-string">&quot;6. duration = <span class="hljs-variable">$duration</span>&quot;</span>)<br></code></pre></td></tr></table></figure>
+
+<p>首次正常加载的预期输出：</p>
+<p>Android Studio Logcat 教学示例</p>
+<p>1. 开始加载动态库</p>
+<p>2. constructor 执行</p>
+<p>3. JNI_OnLoad 执行</p>
+<p>4. 动态库加载完成</p>
+<p>5. nativeGetDuration 执行</p>
+<p>6. duration &#x3D; 180000</p>
+<h4 id="7-4-验证动态库是否重复加载"><a href="#7-4-验证动态库是否重复加载" class="headerlink" title="7.4 验证动态库是否重复加载"></a>7.4 验证动态库是否重复加载</h4><p>尝试修改代码：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">val</span> player1 = NativePlayer()<br><span class="hljs-keyword">val</span> player2 = NativePlayer()<br><span class="hljs-keyword">val</span> player3 = NativePlayer()<br><br>player1.nativeGetDuration()<br>player2.nativeGetDuration()<br>player3.nativeGetDuration()<br></code></pre></td></tr></table></figure>
+
+<p>观察以下函数分别执行了多少次：</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>你需要观察的结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kotlin companion object 的 init</td>
+<td>执行次数</td>
+</tr>
+<tr>
+<td>constructor</td>
+<td>执行次数</td>
+</tr>
+<tr>
+<td>JNI_OnLoad</td>
+<td>执行次数</td>
+</tr>
+<tr>
+<td>nativeGetDuration</td>
+<td>执行次数</td>
+</tr>
+</tbody></table>
+<p>暂时不给出这一项实验的答案，你可以通过 Logcat 自己验证。</p>
+<hr>
+<h2 id="八、工程实战：分析-FFmpeg-的-so-文件"><a href="#八、工程实战：分析-FFmpeg-的-so-文件" class="headerlink" title="八、工程实战：分析 FFmpeg 的 so 文件"></a>八、工程实战：分析 FFmpeg 的 so 文件</h2><p>你目前使用 macOS 开发 Android，也可以直接利用 Android NDK 提供的 LLVM 工具进行分析，不需要切换到 Ubuntu。</p>
+<p>假设你已经准备好 <code>libnative-player.so</code>。</p>
+<p>在 Android Studio 的 SDK Manager 确认安装的 NDK 目录。将该版本下 <code>toolchains/llvm/prebuilt/&lt;host-tag&gt;/bin</code> 加入 PATH，或直接使用其中的 LLVM 工具。</p>
+<h3 id="8-1-查看动态库-CPU-架构"><a href="#8-1-查看动态库-CPU-架构" class="headerlink" title="8.1 查看动态库 CPU 架构"></a>8.1 查看动态库 CPU 架构</h3><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">llvm-readelf -h libnative-player.so<br></code></pre></td></tr></table></figure>
+
+<p>可能得到：</p>
+<p>ELF Header · 示例</p>
+<p>Class:     ELF64<br>Type:      DYN (Shared object file)<br>Machine:   AArch64</p>
+<p>这些信息能够帮助你判断 so 是否与目标 Android 进程架构匹配。</p>
+<table>
+<thead>
+<tr>
+<th>Android ABI</th>
+<th>CPU 架构</th>
+<th>位数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>arm64-v8a</td>
+<td>AArch64</td>
+<td>64</td>
+</tr>
+<tr>
+<td>armeabi-v7a</td>
+<td>ARM</td>
+<td>32</td>
+</tr>
+<tr>
+<td>x86</td>
+<td>x86</td>
+<td>32</td>
+</tr>
+<tr>
+<td>x86_64</td>
+<td>x86-64</td>
+<td>64</td>
+</tr>
+</tbody></table>
+<p>不同 ABI 的 Native 库需要按照对应目录进行打包。</p>
+<h3 id="8-2-查看动态依赖"><a href="#8-2-查看动态依赖" class="headerlink" title="8.2 查看动态依赖"></a>8.2 查看动态依赖</h3><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">llvm-readelf -d libnative-player.so<br></code></pre></td></tr></table></figure>
+
+<p>仅查看必要依赖：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">llvm-readelf -d libnative-player.so | grep NEEDED<br></code></pre></td></tr></table></figure>
+
+<p>示例：</p>
+<p>NEEDED  [libavformat.so]<br>NEEDED  [libavcodec.so]<br>NEEDED  [libavutil.so]<br>NEEDED  [libswresample.so]</p>
+<p>NEEDED  [liblog.so]<br>NEEDED  [libc.so]<br>NEEDED  [libc++_shared.so]</p>
+<p>有了这个命令，以后遇到 FFmpeg 动态库找不到的问题，就不需要盲目修改加载顺序了。</p>
+<p>你可以直接查看它究竟依赖什么文件。</p>
+<h3 id="8-3-查看-JNI-导出符号"><a href="#8-3-查看-JNI-导出符号" class="headerlink" title="8.3 查看 JNI 导出符号"></a>8.3 查看 JNI 导出符号</h3><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">llvm-nm -D --defined-only libnative-player.so<br></code></pre></td></tr></table></figure>
+
+<p>过滤 JNI 相关符号：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">llvm-nm -D --defined-only libnative-player.so \<br>    | grep -E <span class="hljs-string">&#x27;Java_|JNI_OnLoad&#x27;</span><br></code></pre></td></tr></table></figure>
+
+<p>示例：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">0000000000001240 T JNI_OnLoad<br>0000000000001300 T Java_com_example_player_NativePlayer_nativeGetDuration<br></code></pre></td></tr></table></figure>
+
+<p>这可以用于排查 JNI 方法无法找到的问题。</p>
+<h3 id="8-4-查看-APK-中实际打包的动态库"><a href="#8-4-查看-APK-中实际打包的动态库" class="headerlink" title="8.4 查看 APK 中实际打包的动态库"></a>8.4 查看 APK 中实际打包的动态库</h3><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">unzip -l app-debug.apk | grep <span class="hljs-string">&#x27;\.so$&#x27;</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="8-5-查看设备支持的-ABI"><a href="#8-5-查看设备支持的-ABI" class="headerlink" title="8.5 查看设备支持的 ABI"></a>8.5 查看设备支持的 ABI</h3><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">adb shell getprop ro.product.cpu.abilist<br></code></pre></td></tr></table></figure>
+
+<h3 id="8-6-查看动态库是否已经映射到进程"><a href="#8-6-查看动态库是否已经映射到进程" class="headerlink" title="8.6 查看动态库是否已经映射到进程"></a>8.6 查看动态库是否已经映射到进程</h3><p>在可调试的应用、具有相应访问权限的设备上，可以使用：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">adb shell pidof com.example.player<br></code></pre></td></tr></table></figure>
+
+<p>获取进程 PID 后：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">adb shell run-as com.example.player \<br>    <span class="hljs-built_in">cat</span> /proc/8200/maps<br></code></pre></td></tr></table></figure>
+
+<p>将 <code>8200</code> 替换成实际 PID，并查找 <code>libnative-player.so</code> 或对应的 APK 映射区域。</p>
+<p>普通量产设备可能因为 SELinux、procfs 或其他权限限制无法读取相关信息，这并不代表动态库没有加载。</p>
+<hr>
+<h2 id="九、UnsatisfiedLinkError-故障排查手册"><a href="#九、UnsatisfiedLinkError-故障排查手册" class="headerlink" title="九、UnsatisfiedLinkError 故障排查手册"></a>九、UnsatisfiedLinkError 故障排查手册</h2><p>以后遇到 JNI 加载异常，可以按照下面的方向排查。</p>
+<table>
+<thead>
+<tr>
+<th>日志线索</th>
+<th>优先检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>library … not found</code></td>
+<td>APK 或对应 ABI split 是否含准确名称，逐层查看 <code>DT_NEEDED</code>，核对命名空间可见性</td>
+</tr>
+<tr>
+<td><code>wrong ELF class</code> 或架构不符</td>
+<td><code>llvm-readelf -h</code> 对照进程位数和目标 ABI</td>
+</tr>
+<tr>
+<td><code>cannot locate symbol</code></td>
+<td>从实际 APK 取出提供库，用 <code>llvm-nm -D --defined-only</code> 查导出，再核对依赖版本</td>
+</tr>
+<tr>
+<td><code>JNI_ERR returned from JNI_OnLoad</code></td>
+<td>确认入口日志与返回版本，检查注册或初始化失败点</td>
+</tr>
+<tr>
+<td><code>No implementation found</code></td>
+<td>按 2.1 排查 JNI 方法绑定，检查实际导出或注册结果</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="十、本节实战考核"><a href="#十、本节实战考核" class="headerlink" title="十、本节实战考核"></a>十、本节实战考核</h2><p>本次仍然减少纯理论题，主要训练你作为 Android Native 开发工程师的故障定位能力。</p>
+<h3 id="实战题-1：FFmpeg-依赖缺失"><a href="#实战题-1：FFmpeg-依赖缺失" class="headerlink" title="实战题 1：FFmpeg 依赖缺失"></a>实战题 1：FFmpeg 依赖缺失</h3><p>APK 内部包含：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">lib/arm64-v8a/<br>├── libnative-player.so<br>├── libavformat.so<br>├── libavcodec.so<br>└── libavutil.so<br></code></pre></td></tr></table></figure>
+
+<p>Logcat 报错：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">java.lang.UnsatisfiedLinkError:<br>dlopen failed: library &quot;libswresample.so&quot;<br>not found: needed by libavcodec.so<br></code></pre></td></tr></table></figure>
+
+<p>请说明原因、修复方式，以及如何使用命令验证依赖关系。</p>
+<h3 id="实战题-2：动态库版本冲突"><a href="#实战题-2：动态库版本冲突" class="headerlink" title="实战题 2：动态库版本冲突"></a>实战题 2：动态库版本冲突</h3><p>假设你编译播放器时使用 FFmpeg 7.1 的头文件和动态库，但是打包时误将其中的 <code>libavcodec.so</code> 替换成另一个不兼容版本。</p>
+<p>运行时报错：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">dlopen failed: cannot locate symbol<br>&quot;avcodec_send_packet&quot;<br>referenced by &quot;libnative-player.so&quot;<br></code></pre></td></tr></table></figure>
+
+<p>请分析可能的原因，以及应该如何确认该函数是否存在于当前打包的 <code>libavcodec.so</code> 中。</p>
+<h3 id="实战题-3：判断加载次数"><a href="#实战题-3：判断加载次数" class="headerlink" title="实战题 3：判断加载次数"></a>实战题 3：判断加载次数</h3><p>假设以下代码运行在同一个进程、同一个 ClassLoader 中，所有加载操作成功，此前没有加载过该库。</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin">System.loadLibrary(<span class="hljs-string">&quot;native-player&quot;</span>)<br>System.loadLibrary(<span class="hljs-string">&quot;native-player&quot;</span>)<br>System.loadLibrary(<span class="hljs-string">&quot;native-player&quot;</span>)<br></code></pre></td></tr></table></figure>
+
+<p>其中 <code>libnative-player.so</code> 定义了 <code>constructor()</code> 和 <code>JNI_OnLoad()</code>。</p>
+<p>请分别判断它们通常会执行多少次。如果将播放器放到一个新启动的 <code>:player</code> 独立进程，并在该进程中再次加载这个动态库，又会发生什么？</p>
+<h3 id="实战题-4：判断-ABI"><a href="#实战题-4：判断-ABI" class="headerlink" title="实战题 4：判断 ABI"></a>实战题 4：判断 ABI</h3><p>用户的播放器运行在 64 位 ARM 进程中。</p>
+<p>使用 <code>llvm-readelf -h</code> 检查播放器依赖的 FFmpeg 动态库，发现：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">Class:    ELF32<br>Machine:  ARM<br></code></pre></td></tr></table></figure>
+
+<p>请解释为什么不能将该库加载到当前进程，以及如何修复。</p>
+<h2 id="实测记录"><a href="#实测记录" class="headerlink" title="实测记录"></a>实测记录</h2><p>待提交四项练习与加载日志。记录设备、ABI、首次与重复加载方式、构造器／JNI_OnLoad／native 方法的实际调用次数，以及 APK 内的库清单和 <code>DT_NEEDED</code>。示例日志和地址均为教学预期。2.3 将在同一个工程对照两种注册方式。</p>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#2-2-System-loadLibrary-%E5%8A%A8%E6%80%81%E5%BA%93%E5%8A%A0%E8%BD%BD%E5%8E%9F%E7%90%86"><span class="toc-text">2.2 System.loadLibrary 动态库加载原理</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%8E%E5%BA%93%E5%90%8D%E5%88%B0%E5%8F%AF%E6%89%A7%E8%A1%8C%E4%BB%A3%E7%A0%81"><span class="toc-text">从库名到可执行代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#AOSP-%E6%BA%90%E7%A0%81%E5%85%A5%E5%8F%A3"><span class="toc-text">AOSP 源码入口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E5%AE%9E%E6%88%98%EF%BC%9A%E8%A7%82%E5%AF%9F%E7%9C%9F%E5%AE%9E%E7%9A%84%E5%8A%A8%E6%80%81%E5%BA%93%E5%8A%A0%E8%BD%BD%E9%A1%BA%E5%BA%8F"><span class="toc-text">七、实战：观察真实的动态库加载顺序</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E4%BF%AE%E6%94%B9-NativePlayer-kt"><span class="toc-text">7.1 修改 NativePlayer.kt</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E4%BF%AE%E6%94%B9-native-player-jni-cpp"><span class="toc-text">7.2 修改 native_player_jni.cpp</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-%E5%9C%A8-MainActivity-%E4%B8%AD%E8%B0%83%E7%94%A8"><span class="toc-text">7.3 在 MainActivity 中调用</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#7-4-%E9%AA%8C%E8%AF%81%E5%8A%A8%E6%80%81%E5%BA%93%E6%98%AF%E5%90%A6%E9%87%8D%E5%A4%8D%E5%8A%A0%E8%BD%BD"><span class="toc-text">7.4 验证动态库是否重复加载</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E5%B7%A5%E7%A8%8B%E5%AE%9E%E6%88%98%EF%BC%9A%E5%88%86%E6%9E%90-FFmpeg-%E7%9A%84-so-%E6%96%87%E4%BB%B6"><span class="toc-text">八、工程实战：分析 FFmpeg 的 so 文件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E6%9F%A5%E7%9C%8B%E5%8A%A8%E6%80%81%E5%BA%93-CPU-%E6%9E%B6%E6%9E%84"><span class="toc-text">8.1 查看动态库 CPU 架构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E6%9F%A5%E7%9C%8B%E5%8A%A8%E6%80%81%E4%BE%9D%E8%B5%96"><span class="toc-text">8.2 查看动态依赖</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%9F%A5%E7%9C%8B-JNI-%E5%AF%BC%E5%87%BA%E7%AC%A6%E5%8F%B7"><span class="toc-text">8.3 查看 JNI 导出符号</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E6%9F%A5%E7%9C%8B-APK-%E4%B8%AD%E5%AE%9E%E9%99%85%E6%89%93%E5%8C%85%E7%9A%84%E5%8A%A8%E6%80%81%E5%BA%93"><span class="toc-text">8.4 查看 APK 中实际打包的动态库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E6%9F%A5%E7%9C%8B%E8%AE%BE%E5%A4%87%E6%94%AF%E6%8C%81%E7%9A%84-ABI"><span class="toc-text">8.5 查看设备支持的 ABI</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-6-%E6%9F%A5%E7%9C%8B%E5%8A%A8%E6%80%81%E5%BA%93%E6%98%AF%E5%90%A6%E5%B7%B2%E7%BB%8F%E6%98%A0%E5%B0%84%E5%88%B0%E8%BF%9B%E7%A8%8B"><span class="toc-text">8.6 查看动态库是否已经映射到进程</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81UnsatisfiedLinkError-%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5%E6%89%8B%E5%86%8C"><span class="toc-text">九、UnsatisfiedLinkError 故障排查手册</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E6%9C%AC%E8%8A%82%E5%AE%9E%E6%88%98%E8%80%83%E6%A0%B8"><span class="toc-text">十、本节实战考核</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E6%88%98%E9%A2%98-1%EF%BC%9AFFmpeg-%E4%BE%9D%E8%B5%96%E7%BC%BA%E5%A4%B1"><span class="toc-text">实战题 1：FFmpeg 依赖缺失</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E6%88%98%E9%A2%98-2%EF%BC%9A%E5%8A%A8%E6%80%81%E5%BA%93%E7%89%88%E6%9C%AC%E5%86%B2%E7%AA%81"><span class="toc-text">实战题 2：动态库版本冲突</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E6%88%98%E9%A2%98-3%EF%BC%9A%E5%88%A4%E6%96%AD%E5%8A%A0%E8%BD%BD%E6%AC%A1%E6%95%B0"><span class="toc-text">实战题 3：判断加载次数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E6%88%98%E9%A2%98-4%EF%BC%9A%E5%88%A4%E6%96%AD-ABI"><span class="toc-text">实战题 4：判断 ABI</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E6%B5%8B%E8%AE%B0%E5%BD%95"><span class="toc-text">实测记录</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

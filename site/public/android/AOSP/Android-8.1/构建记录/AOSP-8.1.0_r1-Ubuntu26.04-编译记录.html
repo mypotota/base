@@ -1,0 +1,480 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="AOSP 8.1.0_r1 在 Ubuntu 26.04 上的完整编译记录 日期：2026-11-17机器：Lenovo Legion R7000 2020（Ryzen 7 4800H，16 逻辑核 &#x2F; 22GB RAM &#x2F; 23GB Swap &#x2F; NVMe 468GB）系统：Ubuntu 26.04.1 LTS，内核 7.0.0-43-generic，glibc 2">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/android/AOSP/Android-8.1/%E6%9E%84%E5%BB%BA%E8%AE%B0%E5%BD%95/AOSP-8.1.0_r1-Ubuntu26.04-%E7%BC%96%E8%AF%91%E8%AE%B0%E5%BD%95.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="AOSP 8.1.0_r1 在 Ubuntu 26.04 上的完整编译记录 日期：2026-11-17机器：Lenovo Legion R7000 2020（Ryzen 7 4800H，16 逻辑核 &#x2F; 22GB RAM &#x2F; 23GB Swap &#x2F; NVMe 468GB）系统：Ubuntu 26.04.1 LTS，内核 7.0.0-43-generic，glibc 2">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-11-30T08:55:40.268Z">
+<meta property="article:modified_time" content="2026-11-30T08:55:40.268Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/android/AOSP/Android-8.1/%E6%9E%84%E5%BB%BA%E8%AE%B0%E5%BD%95/AOSP-8.1.0_r1-Ubuntu26.04-%E7%BC%96%E8%AF%91%E8%AE%B0%E5%BD%95.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="AOSP-8-1-0-r1-在-Ubuntu-26-04-上的完整编译记录"><a href="#AOSP-8-1-0-r1-在-Ubuntu-26-04-上的完整编译记录" class="headerlink" title="AOSP 8.1.0_r1 在 Ubuntu 26.04 上的完整编译记录"></a>AOSP 8.1.0_r1 在 Ubuntu 26.04 上的完整编译记录</h1><blockquote>
+<p>日期：2026-11-17<br>机器：Lenovo Legion R7000 2020（Ryzen 7 4800H，16 逻辑核 &#x2F; 22GB RAM &#x2F; 23GB Swap &#x2F; NVMe 468GB）<br>系统：Ubuntu 26.04.1 LTS，内核 7.0.0-43-generic，glibc 2.43<br>目标：<code>aosp_x86_64-eng</code>，编译通过并启动模拟器</p>
+</blockquote>
+<h2 id="一、迁移背景"><a href="#一、迁移背景" class="headerlink" title="一、迁移背景"></a>一、迁移背景</h2><p>原环境为 AOSP 10（QP1A，<code>~/aosp</code>，共 211GB：out 99G + .repo 64G + prebuilts 30G）。<br>本次按要求<strong>完全删除、不复用任何旧产物</strong>，全新同步 <code>android-8.1.0_r1</code>。</p>
+<h3 id="磁盘与内存盘点（清理前）"><a href="#磁盘与内存盘点（清理前）" class="headerlink" title="磁盘与内存盘点（清理前）"></a>磁盘与内存盘点（清理前）</h3><ul>
+<li>磁盘：468G，已用 354G，剩 90G（80%）</li>
+<li>内存：22Gi（常用应用后台占 ~7-11Gi），Swap 23Gi</li>
+<li>磁盘剩余 90G 不足以同时容纳新源码树（<del>60G）+ 编译输出（</del>45G），必须清理</li>
+</ul>
+<h2 id="二、清理记录"><a href="#二、清理记录" class="headerlink" title="二、清理记录"></a>二、清理记录</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>大小</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AOSP10 源码树 <code>~/aosp</code>（含 .repo&#x2F;out&#x2F;prebuilts）</td>
+<td>211GB</td>
+<td>整树删除，不复用</td>
+</tr>
+<tr>
+<td>rust 工具链 <code>~/.rustup</code> + <code>~/.cargo</code></td>
+<td>866MB</td>
+<td>删除</td>
+</tr>
+<tr>
+<td>miniconda3</td>
+<td>1.45GB</td>
+<td>删除</td>
+</tr>
+<tr>
+<td>~&#x2F;.dotnet</td>
+<td>1MB</td>
+<td>删除</td>
+</tr>
+<tr>
+<td>ccache <code>~/.ccache</code></td>
+<td>（AOSP10 缓存）</td>
+<td>删除（编译器版本不同命中率为 0）</td>
+</tr>
+<tr>
+<td>gradle 缓存 <code>~/.gradle</code></td>
+<td>746MB</td>
+<td>删除（App 开发用，可再生成）</td>
+</tr>
+<tr>
+<td>tracker3 &#x2F; chrome &#x2F; nvidia &#x2F; pip &#x2F; go-build &#x2F; tealdeer 缓存</td>
+<td>~5.3GB</td>
+<td>清除</td>
+</tr>
+<tr>
+<td>系统回收站</td>
+<td>455MB</td>
+<td>清空</td>
+</tr>
+<tr>
+<td>保留：Android SDK (<code>~/Android/Sdk</code>)、Android Studio 3.5.2、git&#x2F;python3&#x2F;gcc 15、openjdk-17</td>
+<td>—</td>
+<td>与 AOSP 开发相关或系统必需</td>
+</tr>
+<tr>
+<td>保留：node (<code>~/tools/node</code>)</td>
+<td>~100MB</td>
+<td>暂留（桌面工具链依赖，任务收尾时再移除）</td>
+</tr>
+</tbody></table>
+<p>清理后磁盘可用：<strong>约 296G</strong>（待 AOSP10 删除完成）。</p>
+<h2 id="三、下载源码（android-8-1-0-r1）"><a href="#三、下载源码（android-8-1-0-r1）" class="headerlink" title="三、下载源码（android-8.1.0_r1）"></a>三、下载源码（android-8.1.0_r1）</h2><p>googlesource 在本网络不可达，使用清华 TUNA 镜像；<code>repo init</code> 时用 <code>--repo-url</code> 把 repo 启动器仓库也指向 TUNA。</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">mkdir</span> ~/aosp &amp;&amp; <span class="hljs-built_in">cd</span> ~/aosp<br><span class="hljs-built_in">export</span> REPO_URL=<span class="hljs-string">&quot;https://mirrors.tuna.tsinghua.edu.cn/git/git-repo&quot;</span><br>repo init \<br>  -u https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/platform/manifest \<br>  -b android-8.1.0_r1 --depth=1 --repo-url=<span class="hljs-variable">$REPO_URL</span> --no-repo-verify<br>repo <span class="hljs-built_in">sync</span> -c -j8   <span class="hljs-comment"># 失败重跑即可，增量续传</span><br></code></pre></td></tr></table></figure>
+
+<p><strong>网络实测</strong>：单连接 <del>0.5MB&#x2F;s（阿里云&#x2F;清华均如此），16 并发聚合 ~4MB&#x2F;s——瓶颈是本机宽带带宽上限（</del>32Mbps），换镜像无意义；600 个项目、浅克隆全量约 50GB，预计 3<del>4 小时。同步脚本 &#96;</del>&#x2F;aosp-scripts&#x2F;sync_aosp8.sh&#96;（8 轮自动重试，-j16）。</p>
+<p>manifest 已确认包含（免去在 26.04 上自装旧环境的麻烦）：</p>
+<ul>
+<li><code>prebuilts/jdk/jdk8</code> —— JDK 8 用源码树内置的，不需要系统 openjdk-8</li>
+<li><code>prebuilts/python/linux-x86/2.7.5</code> —— python2 用内置的，规避 26.04 无 python2 包的问题</li>
+<li><code>prebuilts/android-emulator</code> —— 8.1 时代的模拟器二进制，<code>clone-depth=&quot;1&quot;</code></li>
+<li><code>prebuilts/build-tools</code>（ckati&#x2F;ninja&#x2F;bison&#x2F;flex）</li>
+</ul>
+<h2 id="四、编译线程数评估（防-OOM）"><a href="#四、编译线程数评估（防-OOM）" class="headerlink" title="四、编译线程数评估（防 OOM）"></a>四、编译线程数评估（防 OOM）</h2><p><strong>结论：<code>-j10</code>（实测正确）。</strong></p>
+<p>依据：</p>
+<ul>
+<li>AOSP 8.1 单个编译任务（clang 3.8 &#x2F; gcc 4.9）峰值内存约 1<del>1.5GB，soong+kati 常驻约 2</del>3GB</li>
+<li>22G 内存减去常驻桌面应用（Chrome、微信、网盘等约 7G）≈ 15G 可用</li>
+<li><code>-j10</code> 峰值 ≈ 10×1.2 + 3 ≈ <strong>15G</strong>，与可用内存持平，23G Swap 兜底，OOM killer 不触发</li>
+<li><strong>实测</strong>：编译全程 30 个并发任务时 avail 内存最低约 12G、swap 使用稳定在 4~5.6G（含系统旧缓存），无任何 OOM</li>
+<li>若关闭 Chrome&#x2F;网盘等后台，可提 <code>-j12</code>；8.1 构建瓶颈在磁盘 IO，打满 16 线程收益有限</li>
+</ul>
+<h2 id="五、Ubuntu-26-04-glibc-2-43-适配要点（最终生效清单）"><a href="#五、Ubuntu-26-04-glibc-2-43-适配要点（最终生效清单）" class="headerlink" title="五、Ubuntu 26.04 (glibc 2.43) 适配要点（最终生效清单）"></a>五、Ubuntu 26.04 (glibc 2.43) 适配要点（最终生效清单）</h2><p>构建前必须设置（已固化在 <code>~/aosp/env_aosp8.sh</code> 与 <code>~/aosp-scripts/build_aosp8.sh</code>）：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">export</span> PATH=<span class="hljs-string">&quot;<span class="hljs-variable">$HOME</span>/aosp-scripts/shims:<span class="hljs-variable">$PATH</span>&quot;</span>   <span class="hljs-comment"># python/python2/python2.7 → ~/.local/py27 (自建2.7.18)</span><br><span class="hljs-built_in">export</span> LC_ALL=C                                <span class="hljs-comment"># 旧 prebuilts (flex 2.5.39) locale 断言</span><br><span class="hljs-built_in">export</span> ANDROID_DATA=~/aosp-scripts/and-data    <span class="hljs-comment"># dex2oatd 需要</span><br><span class="hljs-built_in">export</span> WITH_DEXPREOPT=<span class="hljs-literal">false</span>                    <span class="hljs-comment"># 8.1 默认 dexpreopt，新内核 mmap 失败</span><br><span class="hljs-built_in">export</span> ANDROID_COMPILE_WITH_JACK=<span class="hljs-literal">false</span>         <span class="hljs-comment"># jack server 在新系统初始化失败</span><br><span class="hljs-comment"># 编译命令: setarch -R make -j10 WITH_DEXPREOPT=false</span><br></code></pre></td></tr></table></figure>
+
+<ul>
+<li>JDK8：构建系统自动用 <code>prebuilts/jdk/jdk8</code>（1.8.0_152-android），无需系统 JDK</li>
+<li>官方依赖包（bison&#x2F;flex&#x2F;gperf&#x2F;multilib 等）此前编 AOSP10 时已装齐，本次零安装</li>
+<li>自建 python2.7.18 位于 <code>~/.local/py27</code>（zlib 来自树内 <code>external/zlib/src</code>，装在 <code>~/.local/pyzlib</code>，rpath 链接）</li>
+</ul>
+<h2 id="六、编译错误与修复（持续追加）"><a href="#六、编译错误与修复（持续追加）" class="headerlink" title="六、编译错误与修复（持续追加）"></a>六、编译错误与修复（持续追加）</h2><ol>
+<li><strong>ZCode shell 假死：<code>spawn /bin/bash ENOENT</code>（2026-11-17）</strong><ul>
+<li>现象：删除 <code>~/aosp</code>（当时 shell 的 cwd）之后，所有 Bash 调用立刻报 <code>spawn /bin/bash ENOENT</code>，子代理同样失败，<code>/bin/bash</code> 实际存在</li>
+<li>原因：shell 的当前工作目录被删除，exec 前的 chdir 失败，报错文案误导性地指向 bash 本身</li>
+<li>修复：用文件工具在 <code>/home/zhao/aosp</code> 里写一个占位文件重建目录，shell 立即恢复</li>
+<li>教训：不要在 shell 停留在某目录时整树删除它；或者先 <code>cd ~</code> 再删</li>
+</ul>
+</li>
+<li><strong>pkill 模式自匹配自杀（2026-11-17）</strong><ul>
+<li>现象：后台任务里执行 <code>pkill -f &#39;repo sync&#39;</code> 清理旧进程，整个任务瞬间失败且日志为空</li>
+<li>原因：<code>pkill -f</code> 匹配的是完整命令行，包裹命令的 <code>bash -c &quot;… pkill -f &#39;repo sync&#39; …&quot;</code> 自身的命令行里就含有该字符串，把自己也杀了</li>
+<li>修复：用字符类破坏自匹配，例如 <code>pkill -f &#39;repo sy[n]c&#39;</code></li>
+</ul>
+</li>
+<li><strong>repo 对 tag 版本 manifest 的 <code>--tags</code> 全量抓取灾难（2026-11-17）</strong><ul>
+<li>现象：<code>android-8.1.0_r1</code> 是 tag 版 manifest，repo 对每个项目执行 <code>fetch --tags tag android-8.1.0_r1 +refs/tags/*:refs/tags/*</code>。对 <code>prebuilts/tools</code> 这种「每个 tag 都是一个数 GB 快照」的仓库，等于要下几十个 tag 的快照，累计 36GB+ 还远未结束</li>
+<li>雪上加霜：TUNA 镜像对大仓库有排队限流（<code>remote: Waiting in queue... (Position: 74~81)</code>），且排队期间 0 字节流动，若设了 <code>GIT_HTTP_LOW_SPEED_TIME</code> 会把还在排队的会话误杀；被 SIGKILL 的 fetch 每次留下一个 <code>tmp_pack_*</code>，我们清理了 9 个残包共 37GB 垃圾</li>
+<li>修复方案（绕过）：<ol>
+<li>清理 <code>objects/pack/tmp_pack_*</code></li>
+<li>手动单 tag 精准抓取：<code>cd .repo/projects/prebuilts/tools.git &amp;&amp; git fetch --depth=1 aosp &#39;refs/tags/android-8.1.0_r1:refs/tags/android-8.1.0_r1&#39;</code>（只下 4~5GB 一个快照，且不设低速断开，耐心排队）</li>
+<li>之后 <code>repo sync</code> 检查到 HEAD 已在目标 revision 会跳过该项目</li>
+</ol>
+</li>
+<li>教训：浅克隆 tag 版 AOSP 遇到巨型 prebuilts 仓库时，手动单 ref 抓取是正解；镜像排队期不要设激进的低速断开</li>
+</ul>
+</li>
+<li><strong>TUNA 镜像早高峰节流（2026-11-17 实测）</strong><ul>
+<li>02:00<del>08:00：单连接 0.5</del>6MB&#x2F;s；09:00 后大仓库排队 Position 74+，单连接几十 KB&#x2F;s</li>
+<li>应对：大文件抓取尽量安排在中国时区深夜；repo sync 用 <code>-j8</code> 平衡排队与吞吐</li>
+</ul>
+</li>
+<li><strong>错误①：Jack 服务器通信失败（2026-11-17 12:21，编译 1 分钟即失败）</strong><ul>
+<li>报错：<code>Communication error with Jack server (2)</code>、<code>curl: The file &#39;/home/zhao/.jack-server/server.pem&#39; provided to --cacert does not exist</code></li>
+<li>根因：8.1 默认启用 Jack 编译器（<code>ANDROID_COMPILE_WITH_JACK ?= true</code>；只读 config.mk 后半段分支逻辑会误判为默认关闭），Jack server 首次启动需生成证书，在新系统&#x2F;新 curl 上初始化失败；Jack 已被 Google 弃用</li>
+<li>修复：构建前 <code>export ANDROID_COMPILE_WITH_JACK=false</code>，走 javac + proguard 传统路径（aosp_x86_64-eng 产物无差别，社区标准做法）</li>
+</ul>
+</li>
+<li><strong>错误②：python2 脚本撞上系统 python3.14（2026-11-17 12:23）</strong><ul>
+<li>报错：<code>build/tools/merge-event-log-tags.py</code> 的 <code>print str(err)</code> → <code>SyntaxError: Missing parentheses in call to &#39;print&#39;</code></li>
+<li>根因：Ubuntu 26.04 无 python2，<code>python</code> 符号链接指向 python 3.14；8.1 的构建脚本（merge-event-log-tags.py 等）全是 py2 语法</li>
+<li>修复：用源码树内置的 <code>prebuilts/python/linux-x86/2.7.5</code> 做 shim——写 <code>~/aosp-scripts/shims/{python,python2,python2.7}</code> 三个小脚本（内设 <code>PYTHONHOME</code> 后 exec 内置 python），并 <code>export PATH=~/aosp-scripts/shims:$PATH</code></li>
+<li>细节：内置 python2.7.5 跑脚本必须设 <code>PYTHONHOME</code> 指向其 prefix，否则 import 全挂；实测其不含 zlib&#x2F;ssl 模块，但排查后确认 8.1 构建脚本均不 import zlib&#x2F;ssl，可放心使用（若后续有需要再源码编 python2.7.18）</li>
+</ul>
+</li>
+<li><strong>错误③：预编译 flex-2.5.39 在新 glibc 下崩溃（2026-11-17 12:32）</strong><ul>
+<li>报错：编 <code>libedify</code>（bootable&#x2F;recovery）时 <code>flex-2.5.39: loadlocale.c:130: _nl_intern_locale_data: Assertion &#39;cnt &lt; (sizeof (_nl_value_type_LC_TIME)…&#39; failed, Aborted (core dumped)</code></li>
+<li>根因：glibc 2.26 改了 locale 内部数据结构（<code>_nl_value_type_LC_TIME</code> 数组变长），旧二进制编译期写入的数组长度检查对新 locale 数据断言失败。所有 glibc≤2.25 时代的 prebuilt 都可能中招</li>
+<li>修复：构建环境 <code>export LC_ALL=C</code>（C locale 不加载 locale 表，绕开断言）；备选方案是把 prebuilts&#x2F;misc&#x2F;linux-x86&#x2F;flex&#x2F;flex-2.5.39 换成包装脚本 exec 系统 flex 2.6</li>
+</ul>
+</li>
+<li><strong>错误④：sepolicy_tests 用 ctypes 加载 64 位 so 失败（2026-11-17 13:29，编译 52 分钟后）</strong><ul>
+<li>报错：<code>libsepolwrap.so: wrong ELF class: ELFCLASS64</code>（OSError from ctypes.CDLL）</li>
+<li>根因：<code>prebuilts/python/linux-x86/2.7.5</code> 名字里的 <code>linux-x86</code> 是 <strong>32 位</strong>（AOSP 命名传统），sepolicy_tests.py（build&#x2F;make&#x2F;target&#x2F;board&#x2F;Android.mk 的 sepolicy 一致性测试）需要 dlopen 64 位 <code>libsepolwrap.so</code>，32 位 python 无法加载</li>
+<li>修复：树里 <code>prebuilts/gdb/linux-x86/bin/python2.7</code> 是 64 位 python2.7.5（自带 zlib&#x2F;hashlib&#x2F;ctypes，实测 dlopen OK），shim 改指向它（<code>PYTHONHOME=prebuilts/gdb/linux-x86</code>）</li>
+<li>经验：AOSP prebuilts 目录名 <code>linux-x86</code> ≠ 64 位；需要 64 位宿主工具时先 <code>file</code> 确认</li>
+</ul>
+</li>
+<li><strong>错误⑤：gdb 版 python 的 hashlib 是空壳（2026-11-17 13:36）</strong><ul>
+<li>报错：打包 cache.img 时 <code>build_image.py</code> → <code>ERROR:root:code for hash md5 was not found</code> &#x2F; <code>ValueError: unsupported hash type md5</code></li>
+<li>根因：<code>prebuilts/gdb/linux-x86/bin/python2.7</code>（64 位）虽能 <code>import hashlib</code>，但编译时裁掉了内置 md5&#x2F;sha 模块，真正计算哈希时才炸——之前只验证了 import 是不够的</li>
+<li>修复：源码自建 python2.7.18 → <code>~/.local/py27</code>：<ul>
+<li>zlib 用树内 <code>external/zlib/src</code>（TUNA 无 zlib 镜像），<code>./configure --prefix=~/.local/pyzlib</code> 后供 python 链接</li>
+<li>Python-2.7.18.tgz 从 TUNA <code>mirrors.tuna.tsinghua.edu.cn/python/2.7.18/</code> 下载</li>
+<li><strong>gcc 15 默认 <code>-std=c23</code>，撞上 python2 的 <code>typedef enum {false,true} bool</code></strong>（<code>cannot use keyword &#39;false&#39; as enumeration constant</code>）→ configure 时加 <code>CFLAGS=&quot;-O2 -std=gnu89&quot;</code> 解决</li>
+<li>校验必须做真实运算：<code>hashlib.md5(b&#39;x&#39;).hexdigest()</code> &#x3D;&#x3D; <code>9dd4e461268c8034f5c8564e155c67a6</code></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>错误⑥：dex2oatd 缺 ANDROID_DATA（2026-11-17 13:57）</strong></li>
+</ol>
+<ul>
+<li>报错：生成 odex 时 <code>dex2oatd F ... utils.cc:762] ANDROID_DATA not set and /data does not exist</code> → Runtime aborting</li>
+<li>根因：ART 宿主工具启动时要求 <code>ANDROID_DATA</code> 环境变量或宿主机存在 <code>/data</code> 目录；Google 内部构建机有 <code>/data</code>，普通 Linux 桌面机没有</li>
+<li>修复：<code>mkdir -p ~/aosp-scripts/and-data/data/dalvik-cache &amp;&amp; export ANDROID_DATA=~/aosp-scripts/and-data</code></li>
+</ul>
+<ol start="11">
+<li><strong>错误⑦：host dex2oat 无法按固定基址映射 boot.art（2026-11-17 14:00）</strong></li>
+</ol>
+<ul>
+<li>报错：<code>image_space.cc Could not create image space ... Failed to mmap at expected address, mapped at 0x7xxx... instead of 0x703e5000</code> → <code>Dex file fallback disabled, cannot continue without image</code> → 所有 odex 任务失败</li>
+<li>根因：8.1 的 boot.art 内嵌固定基址约 0x703e5000（老地址布局），新内核&#x2F;glibc 的 mmap 布局下该区域被占用，MAP_FIXED 失败；dex2oat 不接受 imageless 回退。AOSP 8.x 在新宿主上的著名问题</li>
+<li>修复（尝试顺序）：①<code>setarch -R make -j10</code>（仅构建进程关 ASLR，恢复老式地址布局）；②若无效则 <code>export NO_DEXPREOPT=true</code> 完全跳过 host 端 dex 预优化（eng 版本可接受，首次开机稍慢）</li>
+</ul>
+<h2 id="七、模拟器运行（已验证-✅）"><a href="#七、模拟器运行（已验证-✅）" class="headerlink" title="七、模拟器运行（已验证 ✅）"></a>七、模拟器运行（已验证 ✅）</h2><figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">source</span> ~/aosp/env_aosp8.sh<br>PATH=<span class="hljs-variable">$PWD</span>/prebuilts/android-emulator/linux_x86_64:<span class="hljs-variable">$PATH</span> \<br>  emulator -no-snapshot -gpu swiftshader_indirect -no-boot-anim -memory 2048<br></code></pre></td></tr></table></figure>
+
+<p>验证结果（2026-11-17 14:41）：</p>
+<ul>
+<li><code>adb devices</code> → <code>emulator-5554 device</code></li>
+<li><code>sys.boot_completed=1</code>，bootanim stopped，Launcher 获得焦点，80 个系统包</li>
+<li><code>ro.build.version.release = 8.1.0</code></li>
+<li>fingerprint：<code>Android/aosp_x86_64/generic_x86_64:8.1.0/OPM1.171019.011/zhao11171237:eng/test-keys</code></li>
+<li>软渲染 swiftshader_indirect（无 GPU 直通需求），首次开机约 1 分钟（因跳过 dexpreopt，应用在首次启动时现场 dexopt，个别应用首启稍慢）</li>
+</ul>
+<p>产物：<code>out/target/product/generic_x86_64/{system-qemu,vendor-qemu,userdata,ramdisk,cache}.img</code></p>
+<h2 id="八、复用与脚本清单"><a href="#八、复用与脚本清单" class="headerlink" title="八、复用与脚本清单"></a>八、复用与脚本清单</h2><table>
+<thead>
+<tr>
+<th>路径</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>~/aosp/env_aosp8.sh</code></td>
+<td>一键 source：shim&#x2F;locale&#x2F;ANDROID_DATA&#x2F;WITH_DEXPREOPT&#x2F;Jack 全套环境 + lunch</td>
+</tr>
+<tr>
+<td><code>~/aosp-scripts/build_aosp8.sh</code></td>
+<td>后台全量编译脚本（含全部修复，可直接重跑）</td>
+</tr>
+<tr>
+<td><code>~/aosp-scripts/boot_emu8.sh</code></td>
+<td>启动模拟器 + adb 轮询验证开机</td>
+</tr>
+<tr>
+<td><code>~/aosp-scripts/shims/{python,python2,python2.7}</code></td>
+<td>py2 shim → <code>~/.local/py27/bin/python2.7</code></td>
+</tr>
+<tr>
+<td><code>~/aosp-scripts/sync_aosp8.sh</code></td>
+<td>repo 同步脚本（低速自愈 + 20 轮重试）</td>
+</tr>
+<tr>
+<td><code>~/aosp-scripts/fetch_tools_tag.sh</code></td>
+<td>prebuilts&#x2F;tools 单 tag 精准抓取（tag 爆炸时用）</td>
+</tr>
+<tr>
+<td><code>~/aosp-scripts/emulator.log</code> &#x2F; <code>mem_monitor.log</code></td>
+<td>模拟器日志 &#x2F; 编译期内存监控</td>
+</tr>
+</tbody></table>
+<p>知识库由 <code>scripts/sync.sh</code> 自动提交推送，无需手动 git 操作。</p>
+<h2 id="九、总耗时与结果"><a href="#九、总耗时与结果" class="headerlink" title="九、总耗时与结果"></a>九、总耗时与结果</h2><ul>
+<li>清理 AOSP10 + 工具链：~10 分钟（释放 220G）</li>
+<li>源码同步：02:19 → 12:17（约 10 小时，含镜像限流、排队、tag 爆炸绕坑；正常深夜时段约 2~3 小时）</li>
+<li>编译：12:20 → 14:35（有效编译约 100 分钟，其中 5 次错误返工约 40 分钟）</li>
+<li>模拟器开机验证：14:40 → 14:41 ✅</li>
+</ul>
+<h2 id="十、移除-git-repo-管理（2026-11-17-22-27）"><a href="#十、移除-git-repo-管理（2026-11-17-22-27）" class="headerlink" title="十、移除 git&#x2F;repo 管理（2026-11-17 22:27）"></a>十、移除 git&#x2F;repo 管理（2026-11-17 22:27）</h2><p>应要求把 <code>~/aosp</code> 转成纯源码目录：</p>
+<ul>
+<li>删除 <code>.repo/</code>（68GB：manifests、project-objects、projects、hooks 等）</li>
+<li>删除全树 594 个项目级 <code>.git</code> 链接文件</li>
+<li>磁盘可用：115G → <strong>182G</strong></li>
+</ul>
+<p>影响与验证：</p>
+<ul>
+<li>✅ <code>source build/envsetup.sh</code> + <code>lunch aosp_x86_64-eng</code> 正常（构建系统不依赖 .repo）</li>
+<li>✅ 模拟器继续正常运行（out&#x2F; 与 prebuilts&#x2F; 工作区文件不受影响）</li>
+<li>⚠️ 代价：不能再 <code>repo sync</code> 更新源码、无法用 git 查看各项目历史&#x2F;切换版本；日后若要升级版本或恢复 git 管理，需重新 <code>repo init + sync</code>（建议按本记录第三节的网络经验安排在深夜）</li>
+<li><code>~/aosp/env_aosp8.sh</code> 及全部脚本不受影响</li>
+</ul>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#AOSP-8-1-0-r1-%E5%9C%A8-Ubuntu-26-04-%E4%B8%8A%E7%9A%84%E5%AE%8C%E6%95%B4%E7%BC%96%E8%AF%91%E8%AE%B0%E5%BD%95"><span class="toc-text">AOSP 8.1.0_r1 在 Ubuntu 26.04 上的完整编译记录</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E8%BF%81%E7%A7%BB%E8%83%8C%E6%99%AF"><span class="toc-text">一、迁移背景</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%A3%81%E7%9B%98%E4%B8%8E%E5%86%85%E5%AD%98%E7%9B%98%E7%82%B9%EF%BC%88%E6%B8%85%E7%90%86%E5%89%8D%EF%BC%89"><span class="toc-text">磁盘与内存盘点（清理前）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%B8%85%E7%90%86%E8%AE%B0%E5%BD%95"><span class="toc-text">二、清理记录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E4%B8%8B%E8%BD%BD%E6%BA%90%E7%A0%81%EF%BC%88android-8-1-0-r1%EF%BC%89"><span class="toc-text">三、下载源码（android-8.1.0_r1）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E7%BC%96%E8%AF%91%E7%BA%BF%E7%A8%8B%E6%95%B0%E8%AF%84%E4%BC%B0%EF%BC%88%E9%98%B2-OOM%EF%BC%89"><span class="toc-text">四、编译线程数评估（防 OOM）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81Ubuntu-26-04-glibc-2-43-%E9%80%82%E9%85%8D%E8%A6%81%E7%82%B9%EF%BC%88%E6%9C%80%E7%BB%88%E7%94%9F%E6%95%88%E6%B8%85%E5%8D%95%EF%BC%89"><span class="toc-text">五、Ubuntu 26.04 (glibc 2.43) 适配要点（最终生效清单）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E7%BC%96%E8%AF%91%E9%94%99%E8%AF%AF%E4%B8%8E%E4%BF%AE%E5%A4%8D%EF%BC%88%E6%8C%81%E7%BB%AD%E8%BF%BD%E5%8A%A0%EF%BC%89"><span class="toc-text">六、编译错误与修复（持续追加）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E6%A8%A1%E6%8B%9F%E5%99%A8%E8%BF%90%E8%A1%8C%EF%BC%88%E5%B7%B2%E9%AA%8C%E8%AF%81-%E2%9C%85%EF%BC%89"><span class="toc-text">七、模拟器运行（已验证 ✅）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E5%A4%8D%E7%94%A8%E4%B8%8E%E8%84%9A%E6%9C%AC%E6%B8%85%E5%8D%95"><span class="toc-text">八、复用与脚本清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E6%80%BB%E8%80%97%E6%97%B6%E4%B8%8E%E7%BB%93%E6%9E%9C"><span class="toc-text">九、总耗时与结果</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E7%A7%BB%E9%99%A4-git-repo-%E7%AE%A1%E7%90%86%EF%BC%882026-11-17-22-27%EF%BC%89"><span class="toc-text">十、移除 git&#x2F;repo 管理（2026-11-17 22:27）</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

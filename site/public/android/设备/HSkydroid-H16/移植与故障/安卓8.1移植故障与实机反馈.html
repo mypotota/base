@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="SkyDroid Android 8.1 历史故障与实机反馈本文记录移植操作中已经复现的历史故障，以及接下来接收实机反馈的入口。新反馈到达前，以下待验证项只表示验证范围。构建、刷写和回退步骤见移植记录。 已复现的启动故障   现象与证据 原因与处理 验证结果    Fastboot 写入成功，ADB 报 8.1.0，但没有 sys.boot_completed。内核日志报 class requir">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E7%A7%BB%E6%A4%8D%E4%B8%8E%E6%95%85%E9%9A%9C/%E5%AE%89%E5%8D%938.1%E7%A7%BB%E6%A4%8D%E6%95%85%E9%9A%9C%E4%B8%8E%E5%AE%9E%E6%9C%BA%E5%8F%8D%E9%A6%88.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="SkyDroid Android 8.1 历史故障与实机反馈本文记录移植操作中已经复现的历史故障，以及接下来接收实机反馈的入口。新反馈到达前，以下待验证项只表示验证范围。构建、刷写和回退步骤见移植记录。 已复现的启动故障   现象与证据 原因与处理 验证结果    Fastboot 写入成功，ADB 报 8.1.0，但没有 sys.boot_completed。内核日志报 class requir">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-11-30T08:55:40.269Z">
+<meta property="article:modified_time" content="2026-11-30T08:55:40.269Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E7%A7%BB%E6%A4%8D%E4%B8%8E%E6%95%85%E9%9A%9C/%E5%AE%89%E5%8D%938.1%E7%A7%BB%E6%A4%8D%E6%95%85%E9%9A%9C%E4%B8%8E%E5%AE%9E%E6%9C%BA%E5%8F%8D%E9%A6%88.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="SkyDroid-Android-8-1-历史故障与实机反馈"><a href="#SkyDroid-Android-8-1-历史故障与实机反馈" class="headerlink" title="SkyDroid Android 8.1 历史故障与实机反馈"></a>SkyDroid Android 8.1 历史故障与实机反馈</h1><p>本文记录移植操作中已经复现的历史故障，以及接下来接收实机反馈的入口。新反馈到达前，以下待验证项只表示验证范围。构建、刷写和回退步骤见<a href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E7%A7%BB%E6%A4%8D%E4%B8%8E%E6%95%85%E9%9A%9C/%E5%AE%89%E5%8D%938.1%E7%A7%BB%E6%A4%8D%E8%AE%B0%E5%BD%95.html">移植记录</a>。</p>
+<h2 id="已复现的启动故障"><a href="#已复现的启动故障" class="headerlink" title="已复现的启动故障"></a>已复现的启动故障</h2><table>
+<thead>
+<tr>
+<th>现象与证据</th>
+<th>原因与处理</th>
+<th>验证结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fastboot 写入成功，ADB 报 8.1.0，但没有 <code>sys.boot_completed</code>。内核日志报 <code>class requires 1 argument</code>，<code>logd</code> 反复退出</td>
+<td>原厂 7.1.2 的 <code>init</code> 不接受 Oreo 的多 class 声明和部分 socket、file 语法。设备目标通过 <code>legacy-init.mk</code> 改写核心服务配置</td>
+<td><code>logd</code> 正常运行，能够读取应用层启动日志</td>
+</tr>
+<tr>
+<td><code>servicemanager</code> 报找不到服务上下文并退出，<code>hwservicemanager</code> 无法取得 SELinux 类型</td>
+<td>混合 ramdisk 加入 Oreo 的 SELinux 策略及 platform&#x2F;non-platform 上下文，并保留原厂 <code>init</code></td>
+<td>两个服务均运行。当前是 <code>Permissive</code> 开发配置</td>
+</tr>
+<tr>
+<td><code>SurfaceFlinger</code> 报 <code>libion.so</code> 缺失，随后报 <code>gralloc-mapper must be in passthrough mode</code></td>
+<td>从原厂镜像导入 32 位和 64 位 <code>libion.so</code>，加入 Oreo graphics mapper 和 allocator，适配 allocator 服务的 class</td>
+<td><code>SurfaceFlinger</code> 稳定运行，窗口服务成功注册</td>
+</tr>
+<tr>
+<td><code>system_server</code> 报 <code>PMS compiler filter settings are bad</code>，<code>inactive</code> 和 <code>shared</code> 值为空</td>
+<td>原厂 ramdisk 的默认属性缺少 Oreo 的 dexopt 配置。在混合 ramdisk 合并 AOSP 8.1 的 <code>pm.dexopt.*</code></td>
+<td>包管理扫描完成，窗口和输入服务启动</td>
+</tr>
+<tr>
+<td><code>AudioPolicyService not published</code>，<code>audioserver</code> 找不到 <code>IDevicesFactory</code></td>
+<td>加入 audio 和 audio effect 的 HIDL 适配器及服务，按原厂 init 的 class 启动</td>
+<td><code>media.audio_flinger</code> 注册</td>
+</tr>
+<tr>
+<td>KeyStore 未注册。随后能到达首次配置，但 Gatekeeper 装载失败，框架在 <code>reportDeviceSetupComplete()</code> 触发空指针</td>
+<td>加入 Keymaster 与 Gatekeeper 的实现和服务，并导入原厂 <code>libteec</code> 及 <code>gatekeeper.banks.so</code>。通过 <code>ro.hardware.gatekeeper=banks</code> 选择设备模块</td>
+<td>Keystore 和 Gatekeeper 注册，首次配置完成，实机普通重启报告 <code>sys.boot_completed=1</code></td>
+</tr>
+</tbody></table>
+<h2 id="已复现的黑屏与掉帧"><a href="#已复现的黑屏与掉帧" class="headerlink" title="已复现的黑屏与掉帧"></a>已复现的黑屏与掉帧</h2><p>曾观察到三种现象。第一种是系统进入正常休眠，<code>dumpsys power</code> 明确显示 <code>Display Power: state=OFF</code>。设备的息屏设置从 60 秒调整为 10 分钟，并启用了 USB 供电时保持亮屏。</p>
+<p>第二种是在亮屏期间，SurfaceFlinger 日志反复出现 <code>Timed out waiting for hw vsync</code>。初版尝试强制软件 VSync，但启用线程后仍有超时。最终保留硬件事件路径，在 <code>frameworks/native/services/surfaceflinger/EventThread.cpp</code> 给这个设备目标启用 <code>debug.sf.short_vsync_fallback=1</code>，令回退等待从约 1 秒缩短到约 16 毫秒。该改动改善的是缺失硬件事件时的调度，尚未定位硬件 VSync 本身为什么丢失。</p>
+<p>第三种是锁屏切换时 SystemUI 反复崩溃。<code>PanelView.notifyBarPanelExpansionChanged()</code> 在 <code>mBar</code> 还未绑定时调用了 <code>panelExpansionChanged()</code>。在 <code>frameworks/base/packages/SystemUI</code> 增加空引用检查，并重编、部署 SystemUI 和 SurfaceFlinger 后重新开机验证。</p>
+<table>
+<thead>
+<tr>
+<th>设置应用滑动实测</th>
+<th align="right">修复前</th>
+<th align="right">修复后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>样本帧数</td>
+<td align="right">15</td>
+<td align="right">290</td>
+</tr>
+<tr>
+<td>卡顿帧</td>
+<td align="right">14（93.3%）</td>
+<td align="right">7（2.4%）</td>
+</tr>
+<tr>
+<td>帧耗时中位数</td>
+<td align="right">25 ms</td>
+<td align="right">5 ms</td>
+</tr>
+</tbody></table>
+<p>这两组数据来自同一套滑动操作，设置页画面与样本量存在差异，适合判断本轮卡顿是否改善。连续三次熄屏和唤醒均恢复到亮屏，ADB 截图存在正常画面，复测日志未再出现原 VSync 超时和同一条 SystemUI 空指针。物理屏幕的长期表现仍待实测。</p>
+<h2 id="当前开放项"><a href="#当前开放项" class="headerlink" title="当前开放项"></a>当前开放项</h2><ul>
+<li><strong>蓝牙</strong>。HAL 服务已加入，但 HCI 初始化曾失败。为避免蓝牙进程反复崩溃，当前关闭蓝牙。</li>
+<li><strong>原厂遥控服务</strong>。最近的 ADB 复查中 <code>rc_service</code> 仍在重启。按键、旋钮、遥控输出和接收端链路需分别验证。</li>
+<li><strong>显示长期稳定性</strong>。继续验证实体屏幕、断开 USB 后的休眠与唤醒、锁屏多次切换和长时间运行。</li>
+<li><strong>SELinux 策略</strong>。当前使用 <code>Permissive</code> 验证移植。后续需要补齐设备策略，再验证 enforcing 下各服务能否启动和工作。</li>
+</ul>
+<h2 id="新反馈登记"><a href="#新反馈登记" class="headerlink" title="新反馈登记"></a>新反馈登记</h2><p>后续每个问题单独记录 <strong>现象、复现步骤、预期结果、实际结果、发生时的设备状态、对应日志、处理结果与复测范围</strong>。偶发黑屏时尤其要区分实物面板是否熄灭、ADB 截图是否同时黑屏，以及黑屏前有没有锁屏、旋钮操作或拔掉 USB。</p>
+<h3 id="熄屏后背光仍亮"><a href="#熄屏后背光仍亮" class="headerlink" title="熄屏后背光仍亮"></a>熄屏后背光仍亮</h3><p><a href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E6%98%BE%E7%A4%BA%E4%B8%8E%E8%83%8C%E5%85%89/%E7%86%84%E5%B1%8F%E5%90%8E%E8%83%8C%E5%85%89%E4%BB%8D%E4%BA%AE%E4%BF%AE%E5%A4%8D%E8%AE%A1%E5%88%92.html">查看分步修复计划</a>。</p>
+<p>ADB 发送 <code>KEYCODE_SLEEP</code> 后，<code>dumpsys power</code> 显示 <code>Display Power: state=OFF</code>，HWC 也报告显示已关闭。与此同时，<code>/sys/class/backlight/lcd-backlight/actual_brightness</code> 在唤醒、熄屏和再次唤醒时均为 <code>500</code>。</p>
+<p>Oreo 的 LightsService 查找 <code>android.hardware.light@2.0::ILight</code>。系统中有原厂 <code>lights.song.so</code>，该模块包含访问 LCD 背光 sysfs 的代码，但当前镜像没有对应的 HIDL 服务，<code>lshal</code> 中也没有 ILight。优先验证 AOSP light 2.0 适配器能否加载原厂模块，并检查服务运行账户的 sysfs 写权限。修复后的验收条件是熄屏时实际亮度归零、唤醒后恢复亮度，以及设置中的亮度滑块能够调节背光。</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><code class="hljs bash">adb shell getprop sys.boot_completed<br>adb shell dumpsys power<br>adb shell dumpsys display<br>adb shell dumpsys SurfaceFlinger<br>adb logcat -b crash -d<br></code></pre></td></tr></table></figure>
+
+<p>原始日志和镜像留在本机设备工作目录。文档记录可复现的结论和必要的日志片段。</p>
+<h3 id="设置铃声无声"><a href="#设置铃声无声" class="headerlink" title="设置铃声无声"></a>设置铃声无声</h3><p>实机可听到直接生成的 PCM 测试音。最初缺少媒体编解码 XML，试听 Ogg 时无法创建 Vorbis 解码器。补上 XML 后，解码器已能创建，但播放仍停在 0 ms。实机对照确认原厂 init 没有启动 <code>class hal</code> 中的 <code>hidl_memory</code>，播放无法取得 <code>IAllocator/ashmem</code>。临时启动服务后，同一个铃声的播放进度和 PCM 指针都正常推进，功放打开。测试结束后恢复了服务未运行的状态。永久配置和回退见<a href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E9%9F%B3%E9%A2%91/%E8%AE%BE%E7%BD%AE%E9%93%83%E5%A3%B0%E6%97%A0%E5%A3%B0%E4%B8%8EVorbis%E8%A7%A3%E7%A0%81%E4%BF%AE%E5%A4%8D.html">设置铃声无声修复指南</a>。</p>
+<h3 id="Wi-Fi-与蓝牙"><a href="#Wi-Fi-与蓝牙" class="headerlink" title="Wi-Fi 与蓝牙"></a>Wi-Fi 与蓝牙</h3><p>Wi-Fi 已补齐 supplicant 程序、模板和启动配置。实机通过 5 GHz 关联、IPv4 配置及网关探测。蓝牙已修复 64 位 HAL 加载 32 位厂商库的问题，剩余阻塞是控制器不回 HCI Reset。当前适配器仍无法开启。详见 <a href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E6%97%A0%E7%BA%BF%E9%80%9A%E4%BF%A1/Wi-Fi%E4%BF%AE%E5%A4%8D%E4%B8%8E%E8%BF%9E%E6%8E%A5%E9%AA%8C%E8%AF%81.html">Wi-Fi 修复</a>与<a href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E6%97%A0%E7%BA%BF%E9%80%9A%E4%BF%A1/%E8%93%9D%E7%89%99%E4%BF%AE%E5%A4%8D%E4%B8%8EHCI%E8%B6%85%E6%97%B6%E8%AF%8A%E6%96%AD.html">蓝牙修复</a>。</p>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#SkyDroid-Android-8-1-%E5%8E%86%E5%8F%B2%E6%95%85%E9%9A%9C%E4%B8%8E%E5%AE%9E%E6%9C%BA%E5%8F%8D%E9%A6%88"><span class="toc-text">SkyDroid Android 8.1 历史故障与实机反馈</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B7%B2%E5%A4%8D%E7%8E%B0%E7%9A%84%E5%90%AF%E5%8A%A8%E6%95%85%E9%9A%9C"><span class="toc-text">已复现的启动故障</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B7%B2%E5%A4%8D%E7%8E%B0%E7%9A%84%E9%BB%91%E5%B1%8F%E4%B8%8E%E6%8E%89%E5%B8%A7"><span class="toc-text">已复现的黑屏与掉帧</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BD%93%E5%89%8D%E5%BC%80%E6%94%BE%E9%A1%B9"><span class="toc-text">当前开放项</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B0%E5%8F%8D%E9%A6%88%E7%99%BB%E8%AE%B0"><span class="toc-text">新反馈登记</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%86%84%E5%B1%8F%E5%90%8E%E8%83%8C%E5%85%89%E4%BB%8D%E4%BA%AE"><span class="toc-text">熄屏后背光仍亮</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%BE%E7%BD%AE%E9%93%83%E5%A3%B0%E6%97%A0%E5%A3%B0"><span class="toc-text">设置铃声无声</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Wi-Fi-%E4%B8%8E%E8%93%9D%E7%89%99"><span class="toc-text">Wi-Fi 与蓝牙</span></a></li></ol></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

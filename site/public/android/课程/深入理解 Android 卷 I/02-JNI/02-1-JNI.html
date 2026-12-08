@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>个人知识库 | 个人知识库</title><meta name="author" content="mypotota"><meta name="copyright" content="mypotota"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="2.1 JNI 的本质与运行机制已讲解。作业待提交。设备实测待补录。 课程以现代 ART 和 MediaPlayer 为例，原书以 MediaScanner 为切入点。JNI 是 Java&#x2F;Kotlin 与原生代码双向交互的接口规范。播放器可从 Kotlin 发起播放、暂停和 Seek，也可由 C++ 回报进度和错误。 flowchart TD   A[&quot;Kotlin external">
+<meta property="og:type" content="website">
+<meta property="og:title" content="个人知识库">
+<meta property="og:url" content="https://mypotota.github.io/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-1-JNI.html">
+<meta property="og:site_name" content="个人知识库">
+<meta property="og:description" content="2.1 JNI 的本质与运行机制已讲解。作业待提交。设备实测待补录。 课程以现代 ART 和 MediaPlayer 为例，原书以 MediaScanner 为切入点。JNI 是 Java&#x2F;Kotlin 与原生代码双向交互的接口规范。播放器可从 Kotlin 发起播放、暂停和 Seek，也可由 C++ 回报进度和错误。 flowchart TD   A[&quot;Kotlin external">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mypotota.github.io/img/favicon.png">
+<meta property="article:published_time" content="2026-11-30T08:55:40.272Z">
+<meta property="article:modified_time" content="2026-11-30T08:55:40.272Z">
+<meta property="article:author" content="mypotota">
+<meta property="article:tag" content="Android, AOSP, Linux, 知识库">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mypotota.github.io/img/favicon.png"><script type="application/ld+json"></script><link rel="shortcut icon" href="/base/img/favicon.png"><link rel="canonical" href="https://mypotota.github.io/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/02-JNI/02-1-JNI.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/base/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const start = 6
+              const end = 18
+              const isNight =
+                start < end
+                    ? hour < start || hour >= end
+                    : hour >= start || hour < end
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/base/',
+  algolia: undefined,
+  localSearch: {"path":"/base/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '个人知识库',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'page'
+}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/base/img/banner.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/base/"><span class="site-name">个人知识库</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/base/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AF%BE%E7%A8%8B/%E6%B7%B1%E5%85%A5%E7%90%86%E8%A7%A3%20Android%20%E5%8D%B7%20I/README.html"><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-8.1/%E5%AE%89%E5%8D%938.1%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> AOSP 8.1</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/AOSP/Android-10/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E4%B8%8E%E7%AB%A0%E8%8A%82%E7%B4%A2%E5%BC%95.html"><span> AOSP 10</span></a></div><div class="menus_item"><a class="site-page" href="/base/android/%E8%AE%BE%E5%A4%87/HSkydroid-H16/%E4%B8%93%E9%A2%98%E7%B4%A2%E5%BC%95.html"><span> 设备 H16</span></a></div><div class="menus_item"><a class="site-page" href="/base/linux/%E7%BB%88%E7%AB%AF%E6%90%9C%E7%B4%A2%E5%91%BD%E4%BB%A4.html"><span> Linux</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title"></h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><h1 id="2-1-JNI-的本质与运行机制"><a href="#2-1-JNI-的本质与运行机制" class="headerlink" title="2.1 JNI 的本质与运行机制"></a>2.1 JNI 的本质与运行机制</h1><p><strong>已讲解。作业待提交。设备实测待补录。</strong> 课程以现代 ART 和 MediaPlayer 为例，原书以 MediaScanner 为切入点。JNI 是 Java&#x2F;Kotlin 与原生代码双向交互的接口规范。播放器可从 Kotlin 发起播放、暂停和 Seek，也可由 C++ 回报进度和错误。</p>
+<pre class="mermaid">flowchart TD
+  A["Kotlin external 方法"] --> B["ART 普通 JNI 入口"]
+  B --> C["已有绑定，或通过 JNI 命名规则查找导出符号"]
+  C --> D["在调用线程上执行 C++"]
+  D --> E["ART 处理返回值、局部引用及异常"]</pre>
+
+<h2 id="绑定与执行"><a href="#绑定与执行" class="headerlink" title="绑定与执行"></a>绑定与执行</h2><ul>
+<li>加载和绑定分属两个阶段。普通名称查找路径根据声明生成 JNI 符号，在相关 ClassLoader 的库中查找。ART 的 <code>FindCodeForNativeMethod</code> 和普通路径的 <code>dlsym</code> 是阅读入口。</li>
+<li><code>extern &quot;C&quot;</code> 指定 C 链接，避免 C++ 符号修饰。<code>JNIEXPORT</code> 用于导出，<code>JNICALL</code> 表达调用约定。实例方法接收 <code>JNIEnv*, jobject</code>，Java 静态方法接收 <code>JNIEnv*, jclass</code>。引用由运行时管理。</li>
+<li><code>JNIEnv*</code> 归调用线程使用。C 通过 <code>(*env)-&gt;FindClass(env, ...)</code> 调接口表，C++ 写作 <code>env-&gt;FindClass(...)</code>。Native 工作线程回调的 attach&#x2F;detach 细节留到 2.6。</li>
+<li>普通 JNI 入口会协调 ART 线程状态，逻辑上从 runnable 到 native，返回时恢复 runnable。Linux PID&#x2F;TID 和 CPU 特权级不会因 JNI 调用本身改变。Native 代码继续受 Linux 调度，ART 的状态转换用于协调受管堆访问与 GC。</li>
+<li>AOSP MediaPlayer 注册表关联 <code>_start</code>、描述符 <code>()V</code> 与 C++ 函数。播放器分层可采用 <code>NativePlayer.kt → native_player_jni.cpp → AudioPlayer → AudioDecoder / AudioOutput</code>，桥接层处理参数、引用和转发。</li>
+</ul>
+<h2 id="AOSP-源码入口"><a href="#AOSP-源码入口" class="headerlink" title="AOSP 源码入口"></a>AOSP 源码入口</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/runtime/jni/java_vm_ext.cc">ART 查找 Native 实现</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/art/+/refs/heads/main/runtime/entrypoints/quick/quick_jni_entrypoints.cc">ART 普通 JNI 入口与退出</a></li>
+<li><a target="_blank" rel="noopener" href="https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/media/jni/android_media_MediaPlayer.cpp">MediaPlayer JNI 注册表与实现</a></li>
+</ul>
+<h2 id="八、动手实战：创建-JNIPlayer-工程"><a href="#八、动手实战：创建-JNIPlayer-工程" class="headerlink" title="八、动手实战：创建 JNIPlayer 工程"></a>八、动手实战：创建 JNIPlayer 工程</h2><p>本章我们建立一个持续迭代的 Android NDK 实战项目，后续每一节都在这个项目上增加新功能。</p>
+<p>在 Android Studio 中创建一个支持 CMake 和 NDK 的工程，包名使用 <code>com.example.player</code>。</p>
+<h3 id="8-1-NativePlayer-kt"><a href="#8-1-NativePlayer-kt" class="headerlink" title="8.1 NativePlayer.kt"></a>8.1 NativePlayer.kt</h3><figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">package</span> com.example.player<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">NativePlayer</span> &#123;<br><br>    <span class="hljs-keyword">companion</span> <span class="hljs-keyword">object</span> &#123;<br>        <span class="hljs-keyword">init</span> &#123;<br>            System.loadLibrary(<span class="hljs-string">&quot;native-player&quot;</span>)<br>        &#125;<br>    &#125;<br><br>    <span class="hljs-keyword">external</span> <span class="hljs-function"><span class="hljs-keyword">fun</span> <span class="hljs-title">nativeGetDuration</span><span class="hljs-params">()</span></span>: <span class="hljs-built_in">Long</span><br><br>    <span class="hljs-keyword">external</span> <span class="hljs-function"><span class="hljs-keyword">fun</span> <span class="hljs-title">nativePrintThread</span><span class="hljs-params">()</span></span><br>&#125;<br></code></pre></td></tr></table></figure>
+
+<h3 id="8-2-native-player-jni-cpp"><a href="#8-2-native-player-jni-cpp" class="headerlink" title="8.2 native_player_jni.cpp"></a>8.2 native_player_jni.cpp</h3><figure class="highlight cpp"><table><tr><td class="code"><pre><code class="hljs cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;jni.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;android/log.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;unistd.h&gt;</span></span><br><br><span class="hljs-meta">#<span class="hljs-keyword">define</span> TAG <span class="hljs-string">&quot;JNIPlayer&quot;</span></span><br><br><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span><br><span class="hljs-function">JNIEXPORT jlong JNICALL</span><br><span class="hljs-function"><span class="hljs-title">Java_com_example_player_NativePlayer_nativeGetDuration</span><span class="hljs-params">(</span></span><br><span class="hljs-params"><span class="hljs-function">    JNIEnv* env,</span></span><br><span class="hljs-params"><span class="hljs-function">    jobject thiz</span></span><br><span class="hljs-params"><span class="hljs-function">)</span> </span>&#123;<br>    __android_log_print(<br>        ANDROID_LOG_DEBUG,<br>        TAG,<br>        <span class="hljs-string">&quot;nativeGetDuration called&quot;</span><br>    );<br><br>    <span class="hljs-keyword">return</span> <span class="hljs-number">180000</span>;<br>&#125;<br><br><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span><br><span class="hljs-function">JNIEXPORT <span class="hljs-type">void</span> JNICALL</span><br><span class="hljs-function"><span class="hljs-title">Java_com_example_player_NativePlayer_nativePrintThread</span><span class="hljs-params">(</span></span><br><span class="hljs-params"><span class="hljs-function">    JNIEnv* env,</span></span><br><span class="hljs-params"><span class="hljs-function">    jobject thiz</span></span><br><span class="hljs-params"><span class="hljs-function">)</span> </span>&#123;<br>    __android_log_print(<br>        ANDROID_LOG_DEBUG,<br>        TAG,<br>        <span class="hljs-string">&quot;Native: PID=%d, TID=%d&quot;</span>,<br>        <span class="hljs-built_in">getpid</span>(),<br>        <span class="hljs-built_in">gettid</span>()<br>    );<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<h3 id="8-3-CMakeLists-txt"><a href="#8-3-CMakeLists-txt" class="headerlink" title="8.3 CMakeLists.txt"></a>8.3 CMakeLists.txt</h3><figure class="highlight cmake"><table><tr><td class="code"><pre><code class="hljs cmake"><span class="hljs-keyword">cmake_minimum_required</span>(VERSION <span class="hljs-number">3.22</span>.<span class="hljs-number">1</span>)<br><br><span class="hljs-keyword">project</span>(<span class="hljs-string">&quot;JNIPlayer&quot;</span>)<br><br><span class="hljs-keyword">set</span>(CMAKE_CXX_STANDARD <span class="hljs-number">17</span>)<br><span class="hljs-keyword">set</span>(CMAKE_CXX_STANDARD_REQUIRED <span class="hljs-keyword">ON</span>)<br><br><span class="hljs-keyword">add_library</span>(<br>    native-player<br>    SHARED<br>    native_player_jni.cpp<br>)<br><br><span class="hljs-keyword">target_link_libraries</span>(<br>    native-player<br>    log<br>)<br></code></pre></td></tr></table></figure>
+
+<p>这里有一个对应关系：</p>
+<figure class="highlight cmake"><table><tr><td class="code"><pre><code class="hljs cmake"><span class="hljs-keyword">add_library</span>(native-player SHARED ...)<br></code></pre></td></tr></table></figure>
+
+<p>生成：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">libnative-player.so<br></code></pre></td></tr></table></figure>
+
+<p>因此 Kotlin 中使用：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin">System.loadLibrary(<span class="hljs-string">&quot;native-player&quot;</span>)<br></code></pre></td></tr></table></figure>
+
+<p>确保 app 模块的 Gradle 已经通过 <code>externalNativeBuild</code> 关联这个 CMakeLists.txt。如果使用 Android Studio 的 Native C++ 工程模板，通常已有相关配置。</p>
+<h3 id="8-4-实验一：在主线程调用-JNI"><a href="#8-4-实验一：在主线程调用-JNI" class="headerlink" title="8.4 实验一：在主线程调用 JNI"></a>8.4 实验一：在主线程调用 JNI</h3><p>在 MainActivity 的 <code>onCreate()</code> 中调用：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">val</span> player = NativePlayer()<br><br>Log.d(<br>    <span class="hljs-string">&quot;JNIPlayer&quot;</span>,<br>    <span class="hljs-string">&quot;Java: PID=<span class="hljs-subst">$&#123;android.os.Process.myPid()&#125;</span>, &quot;</span> +<br>        <span class="hljs-string">&quot;TID=<span class="hljs-subst">$&#123;android.os.Process.myTid()&#125;</span>&quot;</span><br>)<br><br>player.nativePrintThread()<br><br>Log.d(<br>    <span class="hljs-string">&quot;JNIPlayer&quot;</span>,<br>    <span class="hljs-string">&quot;duration=<span class="hljs-subst">$&#123;player.nativeGetDuration()&#125;</span>&quot;</span><br>)<br></code></pre></td></tr></table></figure>
+
+<p>预期日志：</p>
+<p>Logcat · JNIPlayer</p>
+<p>Java: PID&#x3D;8200, TID&#x3D;8200</p>
+<p>Native: PID&#x3D;8200, TID&#x3D;8200</p>
+<p>nativeGetDuration called</p>
+<p>duration&#x3D;180000</p>
+<h3 id="8-5-实验二：在后台线程调用-JNI"><a href="#8-5-实验二：在后台线程调用-JNI" class="headerlink" title="8.5 实验二：在后台线程调用 JNI"></a>8.5 实验二：在后台线程调用 JNI</h3><figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin">Thread &#123;<br><br>    Log.d(<br>        <span class="hljs-string">&quot;JNIPlayer&quot;</span>,<br>        <span class="hljs-string">&quot;Java: PID=<span class="hljs-subst">$&#123;android.os.Process.myPid()&#125;</span>, &quot;</span> +<br>            <span class="hljs-string">&quot;TID=<span class="hljs-subst">$&#123;android.os.Process.myTid()&#125;</span>&quot;</span><br>    )<br><br>    player.nativePrintThread()<br><br>&#125;.start()<br></code></pre></td></tr></table></figure>
+
+<p>现在比较两种调用方式。</p>
+<p>切换调用线程后，JNI 函数在对应的调用线程中执行。</p>
+<p>本节工程代码尚未在你的 Android 设备上实际编译运行。包名、CMake 版本及 PID、TID 等数值需要根据你的环境调整。</p>
+<hr>
+<h2 id="九、本节实战作业"><a href="#九、本节实战作业" class="headerlink" title="九、本节实战作业"></a>九、本节实战作业</h2><p>这一次我们不做选择题，主要通过编写代码和分析实际问题来判断你是否理解了 JNI。</p>
+<h3 id="任务一：实现-PCM-缓冲区大小计算"><a href="#任务一：实现-PCM-缓冲区大小计算" class="headerlink" title="任务一：实现 PCM 缓冲区大小计算"></a>任务一：实现 PCM 缓冲区大小计算</h3><p>在 NativePlayer.kt 中添加：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">external</span> <span class="hljs-function"><span class="hljs-keyword">fun</span> <span class="hljs-title">nativeGetPcmSize</span><span class="hljs-params">(</span></span><br><span class="hljs-params"><span class="hljs-function">    sampleRate: <span class="hljs-type">Int</span>,</span></span><br><span class="hljs-params"><span class="hljs-function">    channels: <span class="hljs-type">Int</span>,</span></span><br><span class="hljs-params"><span class="hljs-function">    bytesPerSample: <span class="hljs-type">Int</span>,</span></span><br><span class="hljs-params"><span class="hljs-function">    durationSeconds: <span class="hljs-type">Int</span></span></span><br><span class="hljs-params"><span class="hljs-function">)</span></span>: <span class="hljs-built_in">Long</span><br></code></pre></td></tr></table></figure>
+
+<p>参数含义：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+<th>测试值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>sampleRate</td>
+<td>采样率</td>
+<td>48000</td>
+</tr>
+<tr>
+<td>channels</td>
+<td>声道数</td>
+<td>2</td>
+</tr>
+<tr>
+<td>bytesPerSample</td>
+<td>每声道单个采样字节数</td>
+<td>2</td>
+</tr>
+<tr>
+<td>durationSeconds</td>
+<td>音频时长（秒）</td>
+<td>5</td>
+</tr>
+</tbody></table>
+<p>计算公式：</p>
+<p><code>字节数 = 采样率 × 声道数 × 每声道单样本字节数 × 秒数</code>。</p>
+<p>请你自行补全 C++ 函数：</p>
+<figure class="highlight cpp"><table><tr><td class="code"><pre><code class="hljs cpp"><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span><br><span class="hljs-function">JNIEXPORT jlong JNICALL</span><br><span class="hljs-function"><span class="hljs-title">Java_com_example_player_NativePlayer_nativeGetPcmSize</span><span class="hljs-params">(</span></span><br><span class="hljs-params"><span class="hljs-function">    JNIEnv* env,</span></span><br><span class="hljs-params"><span class="hljs-function">    jobject thiz,</span></span><br><span class="hljs-params"><span class="hljs-function">    <span class="hljs-comment">// <span class="hljs-doctag">TODO:</span> 补全参数</span></span></span><br><span class="hljs-params"><span class="hljs-function">)</span> </span>&#123;<br>    <span class="hljs-comment">// <span class="hljs-doctag">TODO:</span> 校验参数</span><br><br>    <span class="hljs-comment">// <span class="hljs-doctag">TODO:</span> 计算 PCM 数据大小</span><br><br>    <span class="hljs-comment">// <span class="hljs-doctag">TODO:</span> 返回计算结果</span><br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>要求参数为正数，否则返回 <code>-1</code>；使用 64 位整数进行计算，避免普通 int 乘法造成溢出。对于超出 64 位表示范围的输入，也应拒绝或做溢出检查。</p>
+<h3 id="任务二：排查-JNI-方法找不到的问题"><a href="#任务二：排查-JNI-方法找不到的问题" class="headerlink" title="任务二：排查 JNI 方法找不到的问题"></a>任务二：排查 JNI 方法找不到的问题</h3><p>假设 Java 层声明如下：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin"><span class="hljs-keyword">package</span> com.example.player<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">NativePlayer</span> &#123;<br><br>    <span class="hljs-keyword">external</span> <span class="hljs-function"><span class="hljs-keyword">fun</span> <span class="hljs-title">nativeStart</span><span class="hljs-params">()</span></span><br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>而 C++ 实现如下：</p>
+<figure class="highlight cpp"><table><tr><td class="code"><pre><code class="hljs cpp"><span class="hljs-keyword">extern</span> <span class="hljs-string">&quot;C&quot;</span><br><span class="hljs-function">JNIEXPORT <span class="hljs-type">void</span> JNICALL</span><br><span class="hljs-function"><span class="hljs-title">Java_com_example_music_NativePlayer_nativeStart</span><span class="hljs-params">(</span></span><br><span class="hljs-params"><span class="hljs-function">    JNIEnv* env,</span></span><br><span class="hljs-params"><span class="hljs-function">    jobject thiz</span></span><br><span class="hljs-params"><span class="hljs-function">)</span> </span>&#123;<br>    <span class="hljs-comment">// 开始播放</span><br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>动态库已经成功加载，没有进行动态注册，但调用时出现：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><code class="hljs text">java.lang.UnsatisfiedLinkError:<br>No implementation found<br></code></pre></td></tr></table></figure>
+
+<p>请找出原因并修复代码。</p>
+<h3 id="任务三：真实播放器故障分析"><a href="#任务三：真实播放器故障分析" class="headerlink" title="任务三：真实播放器故障分析"></a>任务三：真实播放器故障分析</h3><p>假设在 Compose 的按钮点击事件中执行：</p>
+<figure class="highlight kotlin"><table><tr><td class="code"><pre><code class="hljs kotlin">Button(<br>    onClick = &#123;<br>        player.nativeStart()<br>    &#125;<br>) &#123;<br>    Text(<span class="hljs-string">&quot;播放&quot;</span>)<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>而 C++ 中：</p>
+<figure class="highlight cpp"><table><tr><td class="code"><pre><code class="hljs cpp"><span class="hljs-function"><span class="hljs-type">void</span> <span class="hljs-title">startPlayer</span><span class="hljs-params">()</span> </span>&#123;<br>    <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) &#123;<br>        <span class="hljs-built_in">decodeAudio</span>();<br>    &#125;<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>假设 <code>nativeStart()</code> 同步调用 <code>startPlayer()</code>，没有创建其他线程。</p>
+<p>请回答三个问题：</p>
+<ol>
+<li>为什么点击播放按钮后，整个 UI 可能无法操作？</li>
+<li>此时 FFmpeg 解码代码运行在哪个线程？</li>
+<li>应该如何修改播放器的设计，既能够播放音乐，又能够正常响应暂停和停止操作？</li>
+</ol>
+<h2 id="排查与实测记录"><a href="#排查与实测记录" class="headerlink" title="排查与实测记录"></a>排查与实测记录</h2><p>出现 <code>No implementation found</code> 时，确认库已加载，再核对包名、类名、方法名和重载签名，用 <code>llvm-nm -D --defined-only</code> 检查实际打包的 ABI 产物。UI 卡顿时，从按钮回调与 JNI 入口同时记录 TID，检查同步解码循环是否一直占用调用线程。</p>
+<ul>
+<li>待提交三项练习。主线程／后台线程对照日志待采集。</li>
+<li>记录设备、Android 版本、ABI、构建版本及完整 Logcat。上述 <code>180000</code> 是固定的模拟毫秒数。</li>
+</ul>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/base/img/favicon.png" onerror="this.onerror=null;this.src='/base/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">mypotota</div><div class="author-info-description">AOSP 源码学习 / 真机移植排障 / 课程讲义与实验记录</div><div class="site-data"><a href="/base/archives/"><div class="headline">文章</div><div class="length-num">1</div></a><a href="/base/tags/"><div class="headline">标签</div><div class="length-num">0</div></a><a href="/base/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mypotota/base" target="_blank" title="GitHub"><i class="fab fa-github"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#2-1-JNI-%E7%9A%84%E6%9C%AC%E8%B4%A8%E4%B8%8E%E8%BF%90%E8%A1%8C%E6%9C%BA%E5%88%B6"><span class="toc-text">2.1 JNI 的本质与运行机制</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%91%E5%AE%9A%E4%B8%8E%E6%89%A7%E8%A1%8C"><span class="toc-text">绑定与执行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#AOSP-%E6%BA%90%E7%A0%81%E5%85%A5%E5%8F%A3"><span class="toc-text">AOSP 源码入口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E5%8A%A8%E6%89%8B%E5%AE%9E%E6%88%98%EF%BC%9A%E5%88%9B%E5%BB%BA-JNIPlayer-%E5%B7%A5%E7%A8%8B"><span class="toc-text">八、动手实战：创建 JNIPlayer 工程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-NativePlayer-kt"><span class="toc-text">8.1 NativePlayer.kt</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-native-player-jni-cpp"><span class="toc-text">8.2 native_player_jni.cpp</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-CMakeLists-txt"><span class="toc-text">8.3 CMakeLists.txt</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E5%AE%9E%E9%AA%8C%E4%B8%80%EF%BC%9A%E5%9C%A8%E4%B8%BB%E7%BA%BF%E7%A8%8B%E8%B0%83%E7%94%A8-JNI"><span class="toc-text">8.4 实验一：在主线程调用 JNI</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E5%AE%9E%E9%AA%8C%E4%BA%8C%EF%BC%9A%E5%9C%A8%E5%90%8E%E5%8F%B0%E7%BA%BF%E7%A8%8B%E8%B0%83%E7%94%A8-JNI"><span class="toc-text">8.5 实验二：在后台线程调用 JNI</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E6%9C%AC%E8%8A%82%E5%AE%9E%E6%88%98%E4%BD%9C%E4%B8%9A"><span class="toc-text">九、本节实战作业</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%BB%E5%8A%A1%E4%B8%80%EF%BC%9A%E5%AE%9E%E7%8E%B0-PCM-%E7%BC%93%E5%86%B2%E5%8C%BA%E5%A4%A7%E5%B0%8F%E8%AE%A1%E7%AE%97"><span class="toc-text">任务一：实现 PCM 缓冲区大小计算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%BB%E5%8A%A1%E4%BA%8C%EF%BC%9A%E6%8E%92%E6%9F%A5-JNI-%E6%96%B9%E6%B3%95%E6%89%BE%E4%B8%8D%E5%88%B0%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-text">任务二：排查 JNI 方法找不到的问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%BB%E5%8A%A1%E4%B8%89%EF%BC%9A%E7%9C%9F%E5%AE%9E%E6%92%AD%E6%94%BE%E5%99%A8%E6%95%85%E9%9A%9C%E5%88%86%E6%9E%90"><span class="toc-text">任务三：真实播放器故障分析</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E6%9F%A5%E4%B8%8E%E5%AE%9E%E6%B5%8B%E8%AE%B0%E5%BD%95"><span class="toc-text">排查与实测记录</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/base/posts/2026/12/05/2026-12-05-%E6%AC%A2%E8%BF%8E/" title="欢迎来到个人知识库">欢迎来到个人知识库</a><time datetime="2026-12-05T01:00:00.000Z" title="发表于 2026-12-05 09:00:00">2026-12-05</time></div></div></div></div><div class="card-widget card-archives">
+    <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/base/archives/2026/12/">
+            <span class="card-archive-list-date">
+              十二月 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">1</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-06T10:09:17.623Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By mypotota</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">液态玻璃已退役 · Built with Hexo + Butterfly</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/base/js/utils.js?v=5.7.3"></script><script src="/base/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"></script><script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/base/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>
