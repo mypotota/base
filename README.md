@@ -1,19 +1,19 @@
 # 个人知识库
 
-## Android
+## 安卓
 
 | 专题 | 内容 |
 | --- | --- |
-| [《深入理解 Android 卷 I》](docs/android/课程/深入理解%20Android%20卷%20I/README.md) | 课程讲义、进度、实验与错题。已讲到 2.3，下一课为 2.4 JavaVM 与 JNIEnv |
-| [AOSP 8.1](docs/android/AOSP/Android-8.1/安卓8.1专题索引.md) | 版本实战、Settings 崩溃修复、整编和模拟器启动 |
-| [AOSP 10](docs/android/AOSP/Android-10/学习路线与章节索引.md) | 历史实验与源码学习路线，含进程地图、Settings 改动、日志与调用栈 |
-| [HSkydroid-H16](docs/android/设备/HSkydroid-H16/专题索引.md) | Android 8.1 移植、实机反馈、风扇、音频、显示、旋钮与无线排障 |
-| [RX01 项目](docs/android/项目/rx01/专题索引.md) | 网络绑定、Wi-Fi TCP 桥接与 SOCKS5 代理的源码、原理和最小实验 |
+| [《深入理解 Android 卷 I》](专题/安卓/课程/深入理解%20Android%20卷%20I/README.md) | 课程讲义、进度、实验与错题。已讲到 2.3，下一课为 2.4 JavaVM 与 JNIEnv |
+| [AOSP 8.1](专题/安卓/AOSP/Android-8.1/安卓8.1专题索引.md) | 版本实战、Settings 崩溃修复、整编和模拟器启动 |
+| [AOSP 10](专题/安卓/AOSP/Android-10/学习路线与章节索引.md) | 历史实验与源码学习路线，含进程地图、Settings 改动、日志与调用栈 |
+| [HSkydroid-H16](专题/安卓/设备/HSkydroid-H16/专题索引.md) | Android 8.1 移植、实机反馈、风扇、音频、显示、旋钮与无线排障 |
+| [RX01 项目](专题/安卓/项目/rx01/专题索引.md) | 网络绑定、Wi-Fi TCP 桥接与 SOCKS5 代理的源码、原理和最小实验 |
 
-## Linux
+## Linux 工具
 
-- [终端搜索命令](docs/linux/终端搜索命令.md)
+- [终端搜索命令](专题/Linux%20工具/终端搜索命令.md)
 
 ## 维护
 
-新讲义、实测和专题附件跟随所属专题存放。临时记录放在 `notes/`，独立收藏的参考资料放在 `resources/`。同步与多设备操作见[知识库使用说明](知识库使用说明.md)。
+讲义、实验记录、参考资料和附件随所属专题存放。同步与多设备操作见[知识库使用说明](知识库使用说明.md)。

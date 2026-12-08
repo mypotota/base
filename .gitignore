@@ -7,11 +7,5 @@ desktop.ini
 .sync-lock/
 *.log
 
-# Hexo 站点
-node_modules/
-public/
-db.json
-
 # 旧栈遗留（本地环境，不入库）
 .venv/
-.docusaurus/
