@@ -18,10 +18,6 @@ public class MessageQueue {
      * @return true 表示队头发生了变化（真实实现会借此唤醒休眠中的 looper）
      */
     public boolean enqueueMessage(Msg msg) {
-        // ┌──────────────────────────────────────────────┐
-        // │  TODO(human): 实现按时间排序的链表插入           │
-        // └──────────────────────────────────────────────┘
-        // throw new UnsupportedOperationException("TODO(human): 等你来实现 enqueueMessage");
         Msg pre = null;
         Msg cur = head;
         // 找到第一个比 msg.whenMillis 大的节点，插在它前面

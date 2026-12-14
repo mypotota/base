@@ -9,3 +9,6 @@ desktop.ini
 
 # 旧栈遗留（本地环境，不入库）
 .venv/
+
+# 忽略 .class 文件
+*.class
