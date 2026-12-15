@@ -38,11 +38,29 @@ public class Main {
         };
         whatHandler.sendMessage(new Msg(42, "hello", System.currentTimeMillis(),null));
 
+        // 场景 D：同步屏障 —— 普通消息被冻结，异步消息插队
+        // t≈800ms 触发：此时 A/B/C 已跑完，队列里只剩收尾的 quit
+        mainHandler.postDelayed(() -> {
+            System.out.println("[屏障] 插入屏障，再压 3 条普通消息（它们 200ms 后到点）");
+            mainHandler.postDelayed(() -> System.out.println("[屏障] 普通 1 号"), 200);
+            mainHandler.postDelayed(() -> System.out.println("[屏障] 普通 2 号"), 200);
+            mainHandler.postDelayed(() -> System.out.println("[屏障] 普通 3 号"), 200);
+            mainHandler.postSyncBarrier(System.currentTimeMillis());   // 屏障立即生效
+            // 异步消息 300ms 后到点——比普通消息还晚，看它能不能插队
+            mainHandler.postAsyncDelayed(() ->
+                    System.out.println("[屏障] 异步消息插队成功（它到点最晚，却最先执行）"), 300);
+            // 再来一条异步消息，负责拆除屏障、放行被冻结的普通消息
+            mainHandler.postAsyncDelayed(() -> {
+                System.out.println("[屏障] 拆除屏障 → 冻结的普通消息按原顺序放行");
+                MyLooper.myLooper().queue.removeSyncBarrier();
+            }, 600);
+        }, 800);
+
         // 收尾：全部消息跑完后退出循环（真实 app 主线程永不 quit，这里为了实验能结束）
         mainHandler.postDelayed(() -> {
             System.out.println("[main] 全部结束，quit");
             MyLooper.myLooper().queue.quit();
-        }, 1500);
+        }, 2200);
 
         MyLooper.loop();                               // ③ 死循环开始，正常运行时永不返回
         System.out.println("[main] loop() 退出了");    // 只有 quit 之后才能看到这行

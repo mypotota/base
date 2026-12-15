@@ -33,6 +33,22 @@ public class MiniHandler {
         Msg msg = new Msg(0, null, System.currentTimeMillis() + delayMillis, callback);
         sendMessage(msg);
     }
+    
+    public void postSyncBarrier(long whenMillis){
+        // 不能走 sendMessage：它会盖 target 邮戳，把屏障的哨兵（target==null）毁掉
+        Msg msg = new Msg(0, null, whenMillis, null);
+        looper.queue.enqueueMessage(msg);   // target 保持 null，才是一条屏障
+    }
+
+    /**
+     * 发送异步消息 —— 对应 msg.setAsynchronous(true)
+     * 同步屏障期间只有异步消息被放行：ViewRootImpl 的绘制消息就是这样插队的
+     */
+    public void postAsyncDelayed(Runnable callback, long delayMillis) {
+        Msg msg = new Msg(0, null, System.currentTimeMillis() + delayMillis, callback);
+        msg.isAsync = true;
+        sendMessage(msg);
+    }
 
     /** 对应 handler.sendMessage(msg)：投递到绑定 Looper 的队列 */
     public void sendMessage(Msg msg) {

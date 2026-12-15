@@ -14,6 +14,9 @@ public class Msg {
     /** post 风格：要执行的代码块。真实 Message.callback 就是 Runnable 类型 */
     public final Runnable callback;
 
+    /** 是否为异步消息：同步屏障期间唯一会被放行的类型。对应 msg.setAsynchronous(true) */
+    public boolean isAsync;
+
     /** 发送时由 MiniHandler 填上：这条消息该回到哪个 Handler 分发（回程地址） */
     public MiniHandler target;
 
