@@ -1,0 +1,31 @@
+# Android 开发艺术探索 学习笔记
+
+任玉刚《Android 开发艺术探索》精读课程 · 开始于 2026-12-15
+
+按书的章节顺序逐章精讲，每章配套可运行的 Android Demo（[lab/](lab/)），边学边写、动手验证书中的每一个关键结论。中级起步，侧重原理推导与面试高频考点。学习方法是：先讲原理 → 预测实验结果 → 跑 Demo 验证 → 读关键源码。
+
+| 课次 | 章节 | 笔记 | 内容 | 状态 |
+| --- | --- | --- | --- | --- |
+| 01 | 第1章·上 | [Activity 生命周期](01-Activity生命周期.md) | 正常情况七回调、典型场景逐一验证、异常情况（配置重建/进程回收）与数据恢复 | 进行中 |
+| 02 | 第1章·下 | Activity 启动模式 | 四种 launchMode、onNewIntent、常用 flags、隐式启动与 intent-filter 匹配 | 未开始 |
+| 03 | 第2章 | IPC 机制 | Serializable/Parcelable、Binder 原理、AIDL、Messenger、Binder 连接池 | 未开始 |
+| 04 | 第3章·上 | View 基础与滑动 | 坐标体系、MotionEvent、TouchSlop、VelocityTracker、五种滑动方式 | 未开始 |
+| 05 | 第3章·下 | 事件分发机制 | 分发三剑客、事件传递规则、常见滑动冲突场景与解法 | 未开始 |
+| 06 | 第4章 | View 工作原理 | measure/layout/draw 三流程、MeasureSpec、自定义 View 四类实践 | 未开始 |
+| 07 | 第5章 | RemoteViews | 通知栏/桌面小部件、RemoteViews 的构造与反射机制 | 未开始 |
+| 08 | 第6章 | Drawable | 各类 Drawable 分类解析、自定义 Drawable | 未开始 |
+| 09 | 第7章 | Android 动画 | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 未开始 |
+| 10 | 第8章 | Window 与 WindowManager | Window 体系、WindowManager 添加 View、Window 类型与权限 | 未开始 |
+| 11 | 第9章 | 四大组件工作过程 | Activity/Service/BroadcastReceiver/ContentProvider 的工作原理 | 未开始 |
+| 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | 未开始 |
+| 13 | 第11章 | 线程和线程池 | AsyncTask、HandlerThread、IntentService、ThreadPoolExecutor 参数详解 | 未开始 |
+| 14 | 第12章 | Bitmap 加载和 Cache | Bitmap 高效加载、LruCache/DiskLruCache、图片三级缓存 | 未开始 |
+| 15 | 第13章 | 综合技术 | 典型开源库选型思路（图片/网络/异步/依赖注入） | 未开始 |
+| 16 | 第14章 | JNI 和 NDK | JNI 基础、NDK 开发、Native 方法注册方式 | 未开始 |
+| 17 | 第15章 | 性能优化 | 布局/绘制/内存/响应速度优化、ANR、OOM、MAT 分析 | 未开始 |
+
+## 实验
+
+- [lab/](lab/)：贯穿全书的 Android Demo 工程 `ArtExplore`（Kotlin），随课程进度持续扩充。运行方式见 [lab/README.md](lab/README.md)。
+
+学习路径：原理讲解 → 预测结果 → 动手实验 → 源码印证。相关专题：[Handler 消息机制](../Handler%20消息机制/README.md)（对应第10章）、[深入理解 Android 卷 I](../深入理解%20Android%20卷%20I/README.md)（Framework 侧视角）。

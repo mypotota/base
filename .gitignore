@@ -16,3 +16,13 @@ desktop.ini
 # Hexo 构建产物（2026-12-15 清理出库，本地重新生成即可）
 public/
 db.json
+
+# Android 工程（学习课程 lab，构建产物与本机配置不入库）
+.gradle/
+build/
+local.properties
+.idea/
+captures/
+.cxx/
+*.apk
+*.aab
