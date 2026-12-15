@@ -2,4 +2,11 @@
 <resources>
 
     <style name="Theme.ArtExplore" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- 实验 C：透明 Activity。windowIsTranslucent 让它覆盖在 A 上而不是顶掉 A，
+         这样 A 保持"可见但不可交互"状态，用来验证 onPause 与 onStop 的分界。 -->
+    <style name="Theme.ArtExplore.Translucent">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

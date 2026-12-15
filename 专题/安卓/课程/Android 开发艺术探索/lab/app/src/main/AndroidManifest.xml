@@ -17,6 +17,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".c1.ActivityA"
+            android:exported="false" />
+
+        <activity
+            android:name=".c1.ActivityB"
+            android:exported="false" />
+
+        <activity
+            android:name=".c1.ActivityC"
+            android:exported="false"
+            android:theme="@style/Theme.ArtExplore.Translucent" />
     </application>
 
 </manifest>

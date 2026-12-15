@@ -1,22 +1,25 @@
 package com.zhao.artexplore
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import com.zhao.artexplore.ui.theme.ArtExploreTheme
+import com.zhao.artexplore.c1.ActivityA
+import com.zhao.artexplore.databinding.ActivityMainBinding
 
-class MainActivity : ComponentActivity() {
+/**
+ * 课程实验目录（首页）。随课程进度逐步加入各章入口。
+ *
+ * 本课程刻意使用 android.app.Activity 而非 AppCompatActivity：
+ * 减少封装层，让生命周期回调与 View 行为尽可能贴近 Framework 本来的样子。
+ */
+class MainActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    val binding = ActivityMainBinding.inflate(layoutInflater)
+    setContentView(binding.root)
 
-    enableEdgeToEdge()
-    setContent {
-      ArtExploreTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() } }
+    binding.btnC1.setOnClickListener {
+      startActivity(Intent(this, ActivityA::class.java))
     }
   }
 }
