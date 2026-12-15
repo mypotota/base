@@ -12,3 +12,7 @@ desktop.ini
 
 # 忽略 .class 文件
 *.class
+
+# Hexo 构建产物（2026-12-15 清理出库，本地重新生成即可）
+public/
+db.json

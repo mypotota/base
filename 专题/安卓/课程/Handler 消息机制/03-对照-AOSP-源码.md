@@ -291,7 +291,7 @@ sPool: [B]→[A]→null            sPool: [C]→[B]→[A]→null
 | 真版机制 | 作用 | 建议了解时机 |
 | --- | --- | --- |
 | `synchronized (this)` | 多线程入队/出队互斥 | 并发入门后回头圈 :636 |
-| 同步屏障（target==null 的消息） | 绘制消息插队，VSync 前置 | 学 Choreographer 时 |
+| 同步屏障（target==null 的消息） | 绘制消息插队，VSync 前置 | 已亲手实现，见 [04](04-同步屏障与异步消息.md) |
 | 异步消息 + `setAsynchronous` | 屏障期间仍可执行的消息 | 同上 |
 | IdleHandler | 队列空时干杂活（如 GC 触发） | 性能优化时 |
 | `Message.obtain` 池 | 免 GC | 写高频消息时 |
