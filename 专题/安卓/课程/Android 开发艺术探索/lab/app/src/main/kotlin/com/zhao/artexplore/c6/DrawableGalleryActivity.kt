@@ -23,6 +23,7 @@ class DrawableGalleryActivity : LifecycleLogActivity() {
     setContentView(binding.root)
 
     binding.viewPie.background = PieDrawable(0xFF2B3A55.toInt(), 0xFFE8B04B.toInt())
+    binding.ivClip.drawable?.level = binding.sbClip.progress * 100
     binding.viewPie.background?.level = 7000
 
     binding.sbClip.setOnSeekBarChangeListener(simpleLevel("clip") { level ->
