@@ -36,6 +36,17 @@ class ProbeView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     //  最后 setMeasuredDimension(w, h) 替代 super 那行。合计约 8 行。
     super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     logSpec(widthMeasureSpec, heightMeasureSpec)
+
+    val modeW = MeasureSpec.getMode(widthMeasureSpec)
+    val modeH = MeasureSpec.getMode(heightMeasureSpec)
+
+    if(modeW == MeasureSpec.EXACTLY){
+      MeasureSpec.getSize(widthMeasureSpec)
+    }
+
+
+
+
   }
 
   private fun logSpec(wSpec: Int, hSpec: Int) {
