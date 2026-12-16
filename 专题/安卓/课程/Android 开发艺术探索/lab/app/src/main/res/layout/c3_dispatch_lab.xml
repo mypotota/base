@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="E24 · 事件分发日志实验台"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:lineSpacingExtra="4dp"
+        android:text="结构：Activity → 外层 Outer → 内层 Inner → 叶子 Leaf（红框）。拨开关后到画布上摸一下，看 adb logcat -s Dispatch 的调用顺序。"
+        android:textSize="13sp" />
+
+    <com.zhao.artexplore.c3.OuterGroup
+        android:id="@+id/outer"
+        android:layout_width="match_parent"
+        android:layout_height="300dp"
+        android:layout_marginTop="12dp"
+        android:background="#DCE8F5">
+
+        <com.zhao.artexplore.c3.InnerGroup
+            android:id="@+id/inner"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_margin="30dp"
+            android:background="#E8F5DC">
+
+            <com.zhao.artexplore.c3.DispatchLeafView
+                android:id="@+id/leaf"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_margin="30dp"
+                android:background="#F5D2D2" />
+
+        </com.zhao.artexplore.c3.InnerGroup>
+
+    </com.zhao.artexplore.c3.OuterGroup>
+
+    <Switch
+        android:id="@+id/sw_inner_intercept"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="内层拦截 DOWN（onInterceptTouchEvent）" />
+
+    <Switch
+        android:id="@+id/sw_outer_intercept"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="外层拦截 MOVE（模拟滑动冲突的外部拦截法）" />
+
+    <Switch
+        android:id="@+id/sw_leaf_consume"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="叶子消费事件（onTouchEvent 返回 true）" />
+
+    <Button
+        android:id="@+id/btn_reset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="重置全部开关" />
+
+</LinearLayout>

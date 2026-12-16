@@ -32,6 +32,10 @@
 2. **rawX 与 left+getX 的差值 = 父容器链在屏幕中的偏移**（含状态栏、padding），拖动过程中这个差值**恒定**——所以"用 delta 而不是绝对值"写滑动代码才稳。
 3. **translationX 初始为 0**，且不受 layout 影响；动画挪走的是它，所以"动画平移后 left 不变"。
 
+E20 的坐标实验台把这张表做成了实时仪表：手指每动一下，`onDraw` 就把四个坐标系的当前值画在画布上。
+
+![E20 坐标实验台实机画面：四行坐标数据 + 触点红点全部由 View 自绘。最后一行"rawX-(left+getX)=0"是本课第一个恒等式——差值拖动全程恒定（本机父容器屏幕偏移恰为 0），页头 TouchSlop=46px 是系统的手抖过滤阈值](img/e20-坐标实验台.png)
+
 ## 2. MotionEvent 与辅助三件套
 
 - **MotionEvent**：`ACTION_DOWN/MOVE/UP/CANCEL` 构成一次完整手势。典型序列：单指 `DOWN → MOVE... → UP`。
@@ -39,6 +43,12 @@
 - **VelocityTracker**：测手指速度。套路固定：obtain → addMovement → `computeCurrentVelocity(1000)` → 读 xVelocity（px/s）→ recycle。
 - **GestureDetector**：双击、长按、Fling 的识别器（本课用 VelocityTracker 代替它测速，05 课事件分发时再正面用它）。
 - **Scroller**：见第 4 节。
+
+三件套的第一个实战是实验台的"跟手拖动"：DOWN 记下 lastX/lastY，MOVE 里用差值移动 View。跑起来的效果：
+
+![E20 跟随拖动后：View 整体右下偏移，left=33/top=372 在松手后持久保留——offsetLeftAndRight 真正改写了 View 本体位置，这是它与 translationX（left 恒不变）的本质分野](img/e20-跟随拖动后View偏移.png)
+
+差值模式的妙处在 `event.x` 会"自动扣账"：View 右移 10，相对坐标立刻缩回 10，于是每帧 dx 呈"10,0,10,0"交替、净效果严丝合缝贴住手指；若换 `getRawX`，每帧 dx 恒等于手指增量。两种写法净效果一致——这就是面试题"拖动代码该用哪个坐标系"的完整答案。
 
 ## 3. 五种滑动方式（书 3.2 全景）
 
@@ -50,7 +60,11 @@
 | ④ offsetLeftAndRight / offsetTopAndBottom | View 本体位置 | 轻量、即时，left/top 真正变化 |
 | ⑤ layout() | View 本体位置 | 效果同④，显式重摆 |
 
-**scroll 语义是全章第一坑**：mScrollX = 子内容左边缘 − View 左边缘，所以内容往左滑 scrollX 才是正的，**值的正负与视觉方向相反**。E22 会亲手制造这个"惊悚瞬间"。
+**scroll 语义是全章第一坑**：mScrollX = 子内容左边缘 − View 左边缘，所以内容往左滑 scrollX 才是正的，**值的正负与视觉方向相反**。E22 会亲手制造这个"惊悚瞬间"：
+
+![E22 实机：按下 scrollBy(100,100) 后，红 box 已贴到容器左上角——初始 margin 约 105px 被这一下抵消，视觉位移与数值方向恰好相反](img/e22-scrollBy方向陷阱.png)
+
+按下后立刻读数更能说明问题：`container.scrollX=100`，而 `box.left=105` 纹丝没动——scroll 改写的是"内容在容器里的绘制偏移"，box 的任何位置属性都没变。五种方式里，这是唯一动"别人"（内容）而不是"自己"（本体/属性）的。
 
 对比结论（书 3.2.6）：交互型滑动用 ④/②，内容滚动用 ①+⑥，动画跨页用 ②。
 
@@ -70,6 +84,20 @@ computeScroll()                                          ← 重绘回调里询�
 ```
 
 这是典型的**记账-对账循环**：startScroll 存计划，computeScroll 逐帧执行。属性动画也能做弹性滑动（ValueAnimator 监听更新里 scrollTo），原理相同：把"一次性跳变"拆成一帧帧插值。
+
+给 computeScroll 加一行探针日志，这条循环的每一帧都看得见：
+
+```text
+computeScroll: moving=true  curr=(0, 0)
+computeScroll: moving=true  curr=(-6, -6)
+computeScroll: moving=true  curr=(-61, -61)
+computeScroll: moving=true  curr=(-118, -118)
+…
+computeScroll: moving=true  curr=(-300, -300)
+computeScroll: moving=false curr=(-300, -300)   ← 到达终点，循环停机
+```
+
+![E23 实机：回滚 300 后的画面——box 相对初始位置向右下偏移（scroll 为负 = 内容向右下绘制），与探针日志的帧序列互为印证](img/e23-Scroller弹性后.png)
 
 ## 5. 实验清单
 
