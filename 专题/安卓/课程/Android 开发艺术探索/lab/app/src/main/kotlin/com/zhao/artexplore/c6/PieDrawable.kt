@@ -20,6 +20,7 @@ class PieDrawable(private val bgColor: Int, private val arcColor: Int): Drawable
 
   override fun onLevelChange(level: Int): Boolean {
     mLevel = level
+    invalidateSelf()
     Log.i("PieDrawable", "onLevelChange: $level")
     return true
   }
