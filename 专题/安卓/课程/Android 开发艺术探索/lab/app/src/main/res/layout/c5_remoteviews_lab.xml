@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="第 5 章 · RemoteViews"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:lineSpacingExtra="4dp"
+        android:text="E31：两个按钮各发一条通知，拉下通知栏对比——自定义那条的布局由 RemoteViews 描述、跨进程回放。\nE32：长按桌面空白处 → 添加小部件 → 「艺术探索 Lab」，点小部件上的按钮看跨进程更新。"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btn_normal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="发普通通知" />
+
+    <Button
+        android:id="@+id/btn_remote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="发自定义 RemoteViews 通知" />
+
+</LinearLayout>

@@ -12,7 +12,7 @@
 | 04 | 第3章·上 | [View 基础与滑动](04-View基础与滑动.md) | 坐标体系、MotionEvent、TouchSlop、VelocityTracker、五种滑动方式 | 已完成（E20~E23 实测通过：坐标恒等式/999px/五种滑动对照/Scroller 帧序列） |
 | 05 | 第3章·下 | [事件分发机制](05-事件分发与滑动冲突.md) | 分发三剑客、事件传递规则、常见滑动冲突场景与解法 | 已完成（E24~E26 + R4 实测通过，CANCEL 现场完整入镜） |
 | 06 | 第4章 | [View 工作原理](06-View工作原理.md) | measure/layout/draw 三流程、MeasureSpec、自定义 View 四类实践 | 已完成（E27~E30 实测通过：组合表/流程顺序/wrap_content 修复/内容驱动尺寸+文字裁剪修复） |
-| 07 | 第5章 | RemoteViews | 通知栏/桌面小部件、RemoteViews 的构造与反射机制 | 未开始 |
+| 07 | 第5章 | [RemoteViews](07-RemoteViews.md) | 通知栏/桌面小部件、RemoteViews 的构造与反射机制 | 进行中（通知实验台已就绪：E31；小部件 E32 待实现 onUpdate） |
 | 08 | 第6章 | Drawable | 各类 Drawable 分类解析、自定义 Drawable | 未开始 |
 | 09 | 第7章 | Android 动画 | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 未开始 |
 | 10 | 第8章 | Window 与 WindowManager | Window 体系、WindowManager 添加 View、Window 类型与权限 | 未开始 |
