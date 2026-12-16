@@ -66,5 +66,12 @@
             android:layout_marginTop="8dp"
             android:text="第 5 章 · RemoteViews" />
 
+        <Button
+            android:id="@+id/btn_c6"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 6 章 · Drawable 画廊" />
+
     </LinearLayout>
 </ScrollView>

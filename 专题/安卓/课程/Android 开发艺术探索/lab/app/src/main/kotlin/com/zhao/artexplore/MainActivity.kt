@@ -9,6 +9,7 @@ import com.zhao.artexplore.c2.C2MenuActivity
 import com.zhao.artexplore.c3.C3MenuActivity
 import com.zhao.artexplore.c4.MeasureLabActivity
 import com.zhao.artexplore.c5.RemoteViewsLabActivity
+import com.zhao.artexplore.c6.DrawableGalleryActivity
 import com.zhao.artexplore.databinding.ActivityMainBinding
 
 /**
@@ -40,6 +41,9 @@ class MainActivity : Activity() {
     }
     binding.btnC5.setOnClickListener {
       startActivity(Intent(this, RemoteViewsLabActivity::class.java))
+    }
+    binding.btnC6.setOnClickListener {
+      startActivity(Intent(this, DrawableGalleryActivity::class.java))
     }
   }
 }

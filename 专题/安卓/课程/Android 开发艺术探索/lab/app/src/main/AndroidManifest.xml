@@ -122,6 +122,10 @@
             android:name=".c5.RemoteViewsLabActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c6.DrawableGalleryActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".c5.MyAppWidgetProvider"
             android:exported="true">
