@@ -23,7 +23,7 @@ class BookManagerService : Service() {
     private const val TAG = "BookManager"
   }
 
-  private val bookList = CopyOnWriteArrayList<BookParcelable>().apply {
+  private val _bookList = CopyOnWriteArrayList<BookParcelable>().apply {
     add(BookParcelable("Android开发艺术探索", 79.0))
     add(BookParcelable("深入理解Android卷I", 108.0))
   }
@@ -34,11 +34,11 @@ class BookManagerService : Service() {
 
   private val stub = object : IBookManager.Stub() {
 
-    override fun getBookList(): MutableList<BookParcelable> = bookList
+    override fun getBookList(): MutableList<BookParcelable> = _bookList
 
     override fun addBook(book: BookParcelable?) {
       book ?: return
-      bookList.add(book)
+      _bookList.add(book)
       Log.d(TAG, "addBook：$book @pid=${Process.myPid()}")
     }
 
@@ -71,7 +71,7 @@ class BookManagerService : Service() {
         }
         if (stopGenerating) break
         val book = BookParcelable("新书第${index}号", index++ * 9.9)
-        bookList.add(book)
+        _bookList.add(book)
         Log.d(TAG, "新书到达：$book，开始通知监听者")
         notifyArrived(book)
       }

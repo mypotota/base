@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import com.zhao.artexplore.c1.LifecycleLogActivity
 import com.zhao.artexplore.databinding.C2BookManagerBinding
@@ -19,6 +21,7 @@ class BookManagerClientActivity : LifecycleLogActivity() {
 
   override val sceneName: String = "BookClient"
 
+  private val mHandler = Handler(Looper.getMainLooper())
   private var bookManager: IBookManager? = null
   private var bound = false
   private lateinit var binding: C2BookManagerBinding
@@ -30,6 +33,7 @@ class BookManagerClientActivity : LifecycleLogActivity() {
       // TODO(human): 把通知安全地刷到 UI 上——binding.tvArrived 追加一行"新书到达：《xx》 ¥xx"。
       //  3~4 行。约束：这里运行在 Binder 线程池，直接改 View 不允许；
       //  用 runOnUiThread { }（Activity 自带）或 Handler.post 都行，选一个并说明理由。
+      mHandler.post {  }
     }
   }
 
