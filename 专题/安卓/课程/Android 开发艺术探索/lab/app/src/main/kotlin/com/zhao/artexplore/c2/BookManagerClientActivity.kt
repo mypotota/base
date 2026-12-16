@@ -30,10 +30,11 @@ class BookManagerClientActivity : LifecycleLogActivity() {
   private val arrivedListener = object : IOnNewBookArrivedListener.Stub() {
     override fun onNewBookArrived(book: BookParcelable?) {
       Log.d("BookManager", "客户端收到新书通知：${book?.name}（回调线程=${Thread.currentThread().name}）")
-      // TODO(human): 把通知安全地刷到 UI 上——binding.tvArrived 追加一行"新书到达：《xx》 ¥xx"。
-      //  3~4 行。约束：这里运行在 Binder 线程池，直接改 View 不允许；
-      //  用 runOnUiThread { }（Activity 自带）或 Handler.post 都行，选一个并说明理由。
-      mHandler.post {  }
+      mHandler.post {
+        var content = binding.tvArrived.text.toString()
+        content += "\n新书到达：《${book?.name}》¥${book?.price}"
+        binding.tvArrived.text = content
+      }
     }
   }
 
