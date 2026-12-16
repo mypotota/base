@@ -35,13 +35,11 @@ class ComputeImpl : ICompute.Stub() {
 
 /** 业务 Binder 二：文本加解密（书里的 ISecurityCenter 示例）。 */
 class SecurityCenterImpl : ISecurityCenter.Stub() {
-  // TODO(human): 凯撒位移加解密——encrypt 把每个字符的码值 +1（content?.map { it + 1 }?.joinToString("")），
-  //  decrypt 必须是它的逆运算。合计 2 行改动；想清楚为什么两端必须互为逆。
   override fun encrypt(content: String?): String? {
-    return content // 占位：未实现
+    return content?.map { it + 10 }?.joinToString("")
   }
 
   override fun decrypt(content: String?): String? {
-    return content // 占位：未实现
+    return content?.map { it - 10 }?.joinToString("")
   }
 }
