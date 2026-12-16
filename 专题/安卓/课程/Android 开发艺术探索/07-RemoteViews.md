@@ -57,7 +57,7 @@ PendingIntent 不是"延迟的 Intent"，而是**交由系统代持的执行授�
 | # | 操作 | 预测要点 | 验证 |
 | --- | --- | --- | --- |
 | E31 | 发"普通通知"与"自定义 RemoteViews 通知" | 自定义通知显示我们的布局（白名单控件）；布局里的 setText/进度条设置经 mActions 跨进程回放生效 | ✅ 通知栏按我们的布局渲染：深蓝底 + 图标 + 标题 + 内容 + 进度条（60%） |
-| E32 | 添加桌面小部件并点击按钮 | 点击按钮 → 发 PendingIntent 广播（跨进程）→ 我们进程 onUpdate/自处理 → 构造新 RemoteViews → 桌面上的小部件文字更新 | ☐ |
+| E32 | 添加桌面小部件并点击按钮 | 点击按钮 → 发 PendingIntent 广播（跨进程）→ 我们进程 onUpdate/自处理 → 构造新 RemoteViews → 桌面上的小部件文字更新 | ✅ 用户实现 onUpdate（含 flag 补课：FLAG_MUTABLE 缺 UPDATE_CURRENT 被审阅揪出）+ 手动放置小部件；客观证据：点击后 dumpsys 里 RemoteViews 对象指纹 @1ba46e → @fbb70df（唯一推送路径就是点击链路） |
 
 ![E31 实机：通知栏中的自定义 RemoteViews 通知——深蓝背景、图标、标题、内容、进度条全部来自 c5_notification_remote.xml，由系统进程回放渲染](img/e31-自定义RemoteViews通知.png)
 
