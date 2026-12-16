@@ -27,6 +27,6 @@
 ## 实验
 
 - [lab/](lab/)：贯穿全书的 Android Demo 工程 `ArtExplore`（Kotlin），随课程进度持续扩充。运行方式见 [lab/README.md](lab/README.md)。
-- [img/](img/)：讲义插图与实验实机截图的图床（命名 `e编号-描述.png`），图片"随文走"嵌在各课讲解段落中。
+- [img/](img/)：讲义插图图床——实机截图（`e编号-描述.png`，400px 宽）与手绘 SVG 图解（如 05 课分发链路时序图），图片"随文走"嵌在各课讲解段落中。
 
 学习路径：原理讲解 → 预测结果 → 动手实验 → 源码印证。相关专题：[Handler 消息机制](../Handler%20消息机制/README.md)（对应第10章）、[深入理解 Android 卷 I](../深入理解%20Android%20卷%20I/README.md)（Framework 侧视角）。

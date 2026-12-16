@@ -61,6 +61,8 @@ PendingIntent 不是"延迟的 Intent"，而是**交由系统代持的执行授�
 
 ![E31 实机：通知栏中的自定义 RemoteViews 通知——深蓝背景、图标、标题、内容、进度条全部来自 c5_notification_remote.xml，由系统进程回放渲染](img/e31-自定义RemoteViews通知.png)
 
+![E32 实机：点击后的桌面小部件（局部放大）——文字已变为"已在 NNN 秒收到点击"。客观证据配套：dumpsys appwidget 里该 widget 挂载的 RemoteViews 对象指纹由 @1ba46e 变为 @fbb70df，而唯一能推送新描述的路径就是这次点击触发的广播链路](img/e32-小部件点击后.png)
+
 ## 5. 面试自查清单
 
 1. RemoteViews 为什么存在？——通知栏/小部件的 UI 在别的进程渲染，无法直接共享 View 对象，只能传"操作描述"。

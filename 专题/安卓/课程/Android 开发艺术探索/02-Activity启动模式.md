@@ -19,6 +19,10 @@
 | singleTask | **任务栈内全局唯一**；复用时其上所有 Activity 出栈销毁 | onNewIntent | 应用主入口、内容详情页 |
 | singleInstance | 独占整个任务栈（task 里永远只有它） | onNewIntent | 系统级共享入口，实际业务中很少用 |
 
+"复用发生了"在实验台上是**可见的**——Top 再启动自己一次后，页面上的复用计数 +1：
+
+![E8 实机：singleTop 的 Top 再次启动自己后，复用计数 +1、实例哈希不变。这个数字就是"复用发生"的实机证据，E9 里它会变成 0 且出现第二个实例](img/e08-Top自启复用计数.png)
+
 复用时的回调序列（重点，**已实机纠正**）：不重建、不走 onCreate，最终都会走 onNewIntent，但它到达的位置取决于实例当时的状态：
 
 - 实例只是被 pause（如自启，E8/E10/E12 实测）：`onPause → onNewIntent → onResume`
@@ -54,6 +58,10 @@ taskAffinity（任务亲和性）与 singleTask 配合可决定它"想住哪个�
 adb shell am start -a android.intent.action.VIEW -d "artexplore://lesson2"   # 命中
 adb shell am start -a android.intent.action.VIEW -d "artexplore://other"     # host 不匹配 → 异常
 ```
+
+命中的实机画面（F 页面原样显示收到的 data）：
+
+![E14 实机：artexplore://lesson2 隐式命中 F，页面 intent.data 完整显示——action/category/data 三段匹配全部通过](img/e14-隐式启动F的data.png)
 
 ## 5. 实验清单（先预测，再跑）
 
