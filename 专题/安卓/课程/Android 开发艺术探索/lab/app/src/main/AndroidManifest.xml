@@ -84,6 +84,25 @@
             android:name=".c2.SerializableDemoActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c2.MessengerClientActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".c2.BookManagerClientActivity"
+            android:exported="false" />
+
+        <!-- E17/E18 的两个跨进程服务都跑在 :remote 进程（和进程 B 同一个） -->
+        <service
+            android:name=".c2.MessengerService"
+            android:exported="false"
+            android:process=":remote" />
+
+        <service
+            android:name=".c2.BookManagerService"
+            android:exported="false"
+            android:process=":remote" />
+
     </application>
 
 </manifest>

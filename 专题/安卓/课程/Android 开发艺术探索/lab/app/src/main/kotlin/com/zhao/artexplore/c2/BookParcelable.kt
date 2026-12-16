@@ -18,9 +18,8 @@ data class BookParcelable(
 
   /** 序列化方向：把字段按约定顺序写进 Parcel。 */
   override fun writeToParcel(dest: Parcel, flags: Int) {
-    // TODO(human): 按顺序写出两个字段——先 name（dest.writeString），后 price（dest.writeDouble）。
-    //  然后到下方 CREATOR.createFromParcel 里把两个占位读法改成对应的 read 方法。
-    //  两端合计 4 行；顺序是协议，不是风格——写读错位，读回来的就是错位数据。
+    dest.writeString(name)
+    dest.writeDouble(price)
   }
 
   companion object {
@@ -28,8 +27,8 @@ data class BookParcelable(
     @JvmField
     val CREATOR: Parcelable.Creator<BookParcelable> = object : Parcelable.Creator<BookParcelable> {
       override fun createFromParcel(source: Parcel): BookParcelable {
-        val name = "" // 占位：改为 source.readString()
-        val price = 0.0 // 占位：改为 source.readDouble()
+        val name = source.readString() ?: ""
+        val price = source.readDouble()
         return BookParcelable(name, price)
       }
 

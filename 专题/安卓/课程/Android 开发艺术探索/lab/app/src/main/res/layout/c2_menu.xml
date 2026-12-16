@@ -26,4 +26,16 @@
         android:layout_height="wrap_content"
         android:text="E16 · 序列化对比（Serializable vs Parcelable）" />
 
+    <Button
+        android:id="@+id/btn_messenger"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="E17 · Messenger 跨进程信使" />
+
+    <Button
+        android:id="@+id/btn_book"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="E18 · AIDL 书店（含双向回调）" />
+
 </LinearLayout>
