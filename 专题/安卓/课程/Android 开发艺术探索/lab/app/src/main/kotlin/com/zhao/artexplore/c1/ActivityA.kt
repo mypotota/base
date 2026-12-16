@@ -31,13 +31,15 @@ class ActivityA : LifecycleLogActivity() {
   /** 转屏 / 进程回收前系统会回调这里让我们保存瞬时状态。默认实现只保存 View 自己的状态（如 EditText 文本）。 */
   override fun onSaveInstanceState(outState: Bundle) {
     super.onSaveInstanceState(outState)
-    // TODO(human): 把 count 存入 outState，并在下方 onRestoreInstanceState 中取回并刷新
-    //  binding.tvCount。合计 4~6 行；key 建议提取为 companion object 常量，两端必须配对。
+    outState.putInt("count", count)
   }
 
   /** 只在"异常重建"时回调（正常按 back / finish 不会），且此时 savedInstanceState 必定非空。 */
   override fun onRestoreInstanceState(savedInstanceState: Bundle) {
     super.onRestoreInstanceState(savedInstanceState)
     // 在这里完成恢复：取出 count，写回成员变量并刷新 binding.tvCount
+    val count = savedInstanceState.getInt("count")
+    this.count = count
+    binding.tvCount.text = "count = $count"
   }
 }

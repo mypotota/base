@@ -36,11 +36,11 @@ onRestart 不在配对里：它只在"onStop 之后又回到可见"时出现，�
 | E3 | B 按返回 | B.onPause → A.onRestart → A.onStart → A.onResume → B.onStop → B.onDestroy | 走 onRestart 而不是 onCreate |
 | E4 | A → C（透明） | A.onPause → C.onCreate → C.onStart → C.onResume | **A 没有 onStop**：透过 C 还看得见 A |
 | E5 | C 按返回 | C.onPause → A.onResume → C.onStop → C.onDestroy | A 不走 onRestart（它从未 stop） |
-| E6 | Home 键 | A.onPause → A.onSaveInstanceState → A.onStop →（回来）→ A.onRestart → A.onStart → A.onResume | 回来不重建 |
-| E7 | 计数后旋转屏幕 | A.onPause → A.onSaveInstanceState → A.onStop → **A.onDestroy** → **A.onCreate** → A.onStart → **A.onRestoreInstanceState** → A.onResume | 实例哈希变了 = 对象被重建；count 取决于你有没有正确保存 |
+| E6 | Home 键 | A.onPause → A.onStop → A.onSaveInstanceState →（回来）→ A.onRestart → A.onStart → A.onResume | 回来不重建 |
+| E7 | 计数后旋转屏幕 | A.onPause → A.onStop → A.onSaveInstanceState → **A.onDestroy** → **A.onCreate** → A.onStart → **A.onRestoreInstanceState** → A.onResume | 实例哈希变了 = 对象被重建；count 取决于你有没有正确保存 |
 
-> [!NOTE] 现代差异（书成书于 Android 5.0 时代）
-> API 28 起 `onSaveInstanceState` 被提前到 **onStop 之前**调用（E6/E7 的日志顺序体现这一点），以便页面离开前台后状态尽快落盘。书上写的"onPause 之后、onStop 之前不确定"已是历史；targetSdk ≥ 28 的应用顺序固定为 `onPause → onSaveInstanceState → onStop`。
+> [!NOTE] 现代差异（书成书于 Android 5.0 时代）——已用实机验证修正
+> targetSdk ≥ 28 时 `onSaveInstanceState` 在 **onStop 之后**调用（官方文档：*for applications targeting platforms starting with Build.VERSION_CODES.P, onSaveInstanceState() is called after onStop()*）；更早的版本才是 onStop 之前。实机日志（2026-12-16，API 36）：`onPause → onStop → onSaveInstanceState → onDestroy`。官方这么改的动机：让序列化状态这种可能较慢的工作发生在页面完全不可见之后，不阻塞新旧页面切换的过渡。
 
 ## 3. 异常情况一：配置改变导致的重建
 
