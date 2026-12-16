@@ -12,15 +12,19 @@ Drawable 是一个抽象类：**"我可以画到你给我的 Canvas 上，但我
 | --- | --- | --- | --- |
 | BitmapDrawable | `<bitmap>` | 包一张位图，可平铺/抗锯齿 | 图片展示 |
 | NinePatchDrawable | `<nine-patch>` | 点九图，可拉伸保圆角 | 聊天气泡 |
-| ShapeDrawable | `<shape>` | 纯几何：oval/rectangle/line/ring | 按钮/分隔线/圆环 |
+| GradientDrawable | `<shape>` | 纯几何：oval/rectangle/line/ring（注意不是 ShapeDrawable） | 按钮/分隔线/圆环 |
 | StateListDrawable | `<selector>` | **按状态切换**不同 Drawable | 按钮按压态 |
-| LayerDrawable | `<layer-list>` | 多层叠放，可逐层偏移 | 卡片阴影、进度条底 |
+| LayerDrawable | `<layer-list>` | 多层叠放，可逐层偏移（后项盖前项） | 卡片阴影、进度条底 |
+| InsetDrawable | `<inset>` | 给内部 Drawable 四周加内边距 | 背景比 View 小一圈 |
 | LevelListDrawable | `<level-list>` | 按 level(0~10000) 切换 | 信号强度/电量格 |
 | TransitionDrawable | `<transition>` | 两层之间淡入淡出切换 | 亮暗背景过渡 |
-| ScaleDrawable | `<scale>` | 按 level 缩放 | 少用，clip 替代 |
-| ClipDrawable | `<clip>` | 按 level **裁剪显示** | 进度揭示、相册翻页 |
+| ScaleDrawable | `<scale>` | 按 level 缩放（level=0 不可见） | 少用，clip 替代 |
+| ClipDrawable | `<clip>` | 按 level **裁剪显示**（level=0 全裁不可见） | 进度揭示、相册翻页 |
 
-后四个（LevelList/Transition/Scale/Clip）是 **level 驱动家族**：都吃 `setLevel(0~10000)`，数值协议统一记住即可。
+> 几个高频坑点：
+> - **类名误区**：XML 的 `<shape>` 实际解析为 **`GradientDrawable`**；`ShapeDrawable` 是纯代码包装 `Shape` 对象的类（书 6.2.3 节标题容易让人混淆）。
+> - **`ring` 默认不显示**：`<shape android:shape="ring">` 的 `android:useLevel` 默认为 `true`，作为普通背景时必须显式写 `android:useLevel="false"`，否则默认 `level=0` 画不出来。
+> - **`level=0` 空白坑**：后四个属于 **level 驱动家族**（统一吃 `setLevel(0~10000)`）。新建 Drawable 默认 `level=0`，`ClipDrawable`/`ScaleDrawable` 不手动设初值就是全透明/空白。
 
 ## 2. selector 的状态机与顺序坑
 
@@ -94,7 +98,7 @@ clip 滑杆拖到 ~95% 后，安卓图标几乎完整渐显：
 2. selector 匹配规则？——自上而下首个命中项；兜底项必须放最后。
 3. ClipDrawable 的 level 协议？——0~10000；0 全裁 10000 全显，配合 clipOrientation/gravity。
 4. 自定义 Drawable 必须实现哪些方法？——draw + setAlpha/setColorFilter/getOpacity；有自然尺寸再给 getIntrinsic。
-5. mSrc 与 background 挂同一个 Drawable 会怎样？——共享同一实例、共享 bounds/level（setBounds 互相影响），需要独立就各 new 一份（drawable XML 每次 inflate 是新实例）。
+5. 两个 View 共享同一个 Drawable 会怎样？——① 若传**同一实例**，会共享 `bounds`/`level`（互相覆盖尺寸）且后绑定的 View 会顶掉前者的 **`Callback`**（前者收不到重绘通知）；② 若在 XML 中引用**同一资源**，虽各自 inflate 出新实例，但底层共享 **`ConstantState`**，直接改 `alpha` 等属性会互相波及，独立修改前需先调 **`mutate()`**。
 6. 大图用 BitmapDrawable 要注意什么？——inSampleSize/抗锯齿/平铺属性；大图内存见第 12 章预习。
 
 ## 关联
