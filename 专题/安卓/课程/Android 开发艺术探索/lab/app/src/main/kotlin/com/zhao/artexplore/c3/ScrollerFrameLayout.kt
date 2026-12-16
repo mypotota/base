@@ -2,6 +2,7 @@ package com.zhao.artexplore.c3
 
 import android.content.Context
 import android.util.AttributeSet
+import android.util.Log
 import android.widget.FrameLayout
 import android.widget.OverScroller
 
@@ -14,7 +15,9 @@ class ScrollerFrameLayout(context: Context, attrs: AttributeSet?) : FrameLayout(
   val scroller = OverScroller(context)
 
   override fun computeScroll() {
-    if (scroller.computeScrollOffset()) {
+    val moving = scroller.computeScrollOffset()
+    Log.d("Scroller", "computeScroll: moving=$moving curr=(${scroller.currX}, ${scroller.currY})")
+    if (moving) {
       scrollTo(scroller.currX, scroller.currY)
       postInvalidateOnAnimation() // 预约下一帧，形成连续滚动
     }

@@ -48,19 +48,12 @@ class CoordinateView(context: Context, attrs: AttributeSet?) : View(context, att
         Log.d(TAG, "DOWN getX=${event.x.toInt()} rawX=${event.rawX.toInt()} left=$left top=$top")
       }
       MotionEvent.ACTION_MOVE -> {
-        // TODO(human): 让 View 跟随手指——
-        //  ① dx = event.x - lastX，dy = event.y - lastY（本次位移量，用 delta 别用绝对值）；
-        //  ② 选一种方式移动自己：offsetLeftAndRight(dx) + offsetTopAndBottom(dy)（最直觉），
-        //     或 translationX += dx / translationY += dy，或 layout() 平移；
-        //  ③ lastX = event.x; lastY = event.y。
-        //  3~5 行。写完拖动时，看画布上 left/x/translationX 三者怎么联动。
-//        var dx = event.x - lastX
-//        var dy = event.y - lastY
-//        offsetLeftAndRight(dx.toInt())
-//        offsetTopAndBottom(dy.toInt())
-//        lastX = event.x
-//        lastY = event.y
-
+        var dx = event.x - lastX
+        var dy = event.y - lastY
+        offsetLeftAndRight(dx.toInt())
+        offsetTopAndBottom(dy.toInt())
+        lastX = event.x
+        lastY = event.y
       }
       MotionEvent.ACTION_UP -> {
         tracker.computeCurrentVelocity(1000) // 单位：1000ms 内的像素数（px/s）
