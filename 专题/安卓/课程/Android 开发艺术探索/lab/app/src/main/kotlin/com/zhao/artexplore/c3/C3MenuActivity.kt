@@ -17,5 +17,6 @@ class C3MenuActivity : LifecycleLogActivity() {
 
     binding.btnBasics.setOnClickListener { startActivity(Intent(this, ViewBasicsActivity::class.java)) }
     binding.btnSlide.setOnClickListener { startActivity(Intent(this, SlideMethodsActivity::class.java)) }
+    binding.btnDispatch.setOnClickListener { startActivity(Intent(this, DispatchLabActivity::class.java)) }
   }
 }

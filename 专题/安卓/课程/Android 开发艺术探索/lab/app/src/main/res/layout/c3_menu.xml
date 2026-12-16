@@ -26,4 +26,10 @@
         android:layout_height="wrap_content"
         android:text="E22/E23 · 五种滑动方式 + 弹性滑动" />
 
+    <Button
+        android:id="@+id/btn_dispatch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="E24~E26 · 事件分发日志实验台" />
+
 </LinearLayout>
