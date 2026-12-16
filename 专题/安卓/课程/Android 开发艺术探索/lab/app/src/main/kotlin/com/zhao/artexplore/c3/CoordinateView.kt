@@ -54,6 +54,13 @@ class CoordinateView(context: Context, attrs: AttributeSet?) : View(context, att
         //     或 translationX += dx / translationY += dy，或 layout() 平移；
         //  ③ lastX = event.x; lastY = event.y。
         //  3~5 行。写完拖动时，看画布上 left/x/translationX 三者怎么联动。
+//        var dx = event.x - lastX
+//        var dy = event.y - lastY
+//        offsetLeftAndRight(dx.toInt())
+//        offsetTopAndBottom(dy.toInt())
+//        lastX = event.x
+//        lastY = event.y
+
       }
       MotionEvent.ACTION_UP -> {
         tracker.computeCurrentVelocity(1000) // 单位：1000ms 内的像素数（px/s）
