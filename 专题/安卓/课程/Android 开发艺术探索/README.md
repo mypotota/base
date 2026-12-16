@@ -9,7 +9,7 @@
 | 01 | 第1章·上 | [Activity 生命周期](01-Activity生命周期.md) | 正常情况七回调、典型场景逐一验证、异常情况（配置重建/进程回收）与数据恢复 | 已完成（E1~E7 实验全通过，含 onSaveInstanceState 实机纠错） |
 | 02 | 第1章·下 | [Activity 启动模式](02-Activity启动模式.md) | 四种 launchMode、onNewIntent、常用 flags、隐式启动与 intent-filter 匹配 | 已完成（E8~E14 实测全通过，onNewIntent 时机实机纠正） |
 | 03 | 第2章 | [IPC 机制](03-IPC机制.md) | Serializable/Parcelable、Binder 原理、AIDL、Messenger、Binder 连接池 | 已完成（E15~E19 全实测通过；ContentProvider/Socket/文件共享按概念掌握未建实验） |
-| 04 | 第3章·上 | View 基础与滑动 | 坐标体系、MotionEvent、TouchSlop、VelocityTracker、五种滑动方式 | 未开始 |
+| 04 | 第3章·上 | [View 基础与滑动](04-View基础与滑动.md) | 坐标体系、MotionEvent、TouchSlop、VelocityTracker、五种滑动方式 | 进行中（实验台就绪） |
 | 05 | 第3章·下 | 事件分发机制 | 分发三剑客、事件传递规则、常见滑动冲突场景与解法 | 未开始 |
 | 06 | 第4章 | View 工作原理 | measure/layout/draw 三流程、MeasureSpec、自定义 View 四类实践 | 未开始 |
 | 07 | 第5章 | RemoteViews | 通知栏/桌面小部件、RemoteViews 的构造与反射机制 | 未开始 |

@@ -96,6 +96,18 @@
             android:name=".c2.BinderPoolClientActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c3.C3MenuActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".c3.ViewBasicsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".c3.SlideMethodsActivity"
+            android:exported="false" />
+
         <!-- E17/E18 的两个跨进程服务都跑在 :remote 进程（和进程 B 同一个） -->
         <service
             android:name=".c2.MessengerService"

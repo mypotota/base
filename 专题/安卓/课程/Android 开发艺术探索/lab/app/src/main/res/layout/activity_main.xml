@@ -45,5 +45,12 @@
             android:layout_marginTop="8dp"
             android:text="第 2 章 · IPC 实验" />
 
+        <Button
+            android:id="@+id/btn_c3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 3 章 · View 基础与滑动" />
+
     </LinearLayout>
 </ScrollView>
