@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import com.zhao.artexplore.c1.ActivityA
+import com.zhao.artexplore.c1.LaunchModeMenuActivity
 import com.zhao.artexplore.databinding.ActivityMainBinding
 
 /**
@@ -20,6 +21,9 @@ class MainActivity : Activity() {
 
     binding.btnC1.setOnClickListener {
       startActivity(Intent(this, ActivityA::class.java))
+    }
+    binding.btnC1Modes.setOnClickListener {
+      startActivity(Intent(this, LaunchModeMenuActivity::class.java))
     }
   }
 }

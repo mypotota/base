@@ -31,5 +31,12 @@
             android:layout_marginTop="24dp"
             android:text="第 1 章 · Activity 生命周期实验" />
 
+        <Button
+            android:id="@+id/btn_c1_modes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 1 章 · 启动模式实验" />
+
     </LinearLayout>
 </ScrollView>

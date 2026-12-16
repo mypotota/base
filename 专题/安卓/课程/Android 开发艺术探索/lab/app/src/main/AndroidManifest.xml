@@ -30,6 +30,38 @@
             android:name=".c1.ActivityC"
             android:exported="false"
             android:theme="@style/Theme.ArtExplore.Translucent" />
+
+        <activity
+            android:name=".c1.LaunchModeMenuActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".c1.LaunchTopActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".c1.LaunchTaskActivity"
+            android:exported="false"
+            android:launchMode="singleTask" />
+
+        <activity
+            android:name=".c1.LaunchInstanceActivity"
+            android:exported="false"
+            android:launchMode="singleInstance" />
+
+        <activity
+            android:name=".c1.LaunchStandardActivity"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="lesson2"
+                    android:scheme="artexplore" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

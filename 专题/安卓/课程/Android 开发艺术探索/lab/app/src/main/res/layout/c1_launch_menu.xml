@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="启动模式实验室"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="观察日志中的 #实例哈希@任务栈编号：哈希变=新实例，task 变=换了任务栈"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btn_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Top（singleTop）" />
+
+    <Button
+        android:id="@+id/btn_task"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Task（singleTask）" />
+
+    <Button
+        android:id="@+id/btn_instance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Instance（singleInstance）" />
+
+</LinearLayout>
