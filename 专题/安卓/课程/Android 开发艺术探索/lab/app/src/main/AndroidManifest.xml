@@ -50,9 +50,11 @@
             android:exported="false"
             android:launchMode="singleInstance" />
 
+        <!-- 对外隐式入口（artexplore://lesson2）：必须 exported=true，
+             否则外部调用方（adb/浏览器）的隐式匹配会直接跳过本组件 -->
         <activity
             android:name=".c1.LaunchStandardActivity"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

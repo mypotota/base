@@ -28,11 +28,11 @@ class LaunchTaskActivity : LifecycleLogActivity() {
     binding.btnBack.setOnClickListener { finish() }
   }
 
-  /** singleTask 复用时的入口：不重建实例，改走这里。写法参考 LaunchTopActivity。 */
+  /** singleTask 复用时的入口：不重建实例，改走这里。 */
   override fun onNewIntent(intent: Intent?) {
     super.onNewIntent(intent)
-    // TODO(human): 参考上方 LaunchTopActivity 的写法补全：
-    //  reuseCount +1、setIntent(intent)、刷新 binding.tvReuse——共 3 行。
-    //  想清楚：为什么少了 setIntent 这行就是 bug？
+    reuseCount++
+    setIntent(intent)
+    binding.tvReuse.text = "复用计数：$reuseCount"
   }
 }
