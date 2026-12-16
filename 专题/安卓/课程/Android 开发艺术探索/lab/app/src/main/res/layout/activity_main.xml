@@ -52,5 +52,12 @@
             android:layout_marginTop="8dp"
             android:text="第 3 章 · View 基础与滑动" />
 
+        <Button
+            android:id="@+id/btn_c4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 4 章 · View 工作原理" />
+
     </LinearLayout>
 </ScrollView>

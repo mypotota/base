@@ -7,6 +7,7 @@ import com.zhao.artexplore.c1.ActivityA
 import com.zhao.artexplore.c1.LaunchModeMenuActivity
 import com.zhao.artexplore.c2.C2MenuActivity
 import com.zhao.artexplore.c3.C3MenuActivity
+import com.zhao.artexplore.c4.MeasureLabActivity
 import com.zhao.artexplore.databinding.ActivityMainBinding
 
 /**
@@ -32,6 +33,9 @@ class MainActivity : Activity() {
     }
     binding.btnC3.setOnClickListener {
       startActivity(Intent(this, C3MenuActivity::class.java))
+    }
+    binding.btnC4.setOnClickListener {
+      startActivity(Intent(this, MeasureLabActivity::class.java))
     }
   }
 }

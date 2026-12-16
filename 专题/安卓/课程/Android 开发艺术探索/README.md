@@ -11,7 +11,7 @@
 | 03 | 第2章 | [IPC 机制](03-IPC机制.md) | Serializable/Parcelable、Binder 原理、AIDL、Messenger、Binder 连接池 | 已完成（E15~E19 全实测通过；ContentProvider/Socket/文件共享按概念掌握未建实验） |
 | 04 | 第3章·上 | [View 基础与滑动](04-View基础与滑动.md) | 坐标体系、MotionEvent、TouchSlop、VelocityTracker、五种滑动方式 | 已完成（E20~E23 实测通过：坐标恒等式/999px/五种滑动对照/Scroller 帧序列） |
 | 05 | 第3章·下 | [事件分发机制](05-事件分发与滑动冲突.md) | 分发三剑客、事件传递规则、常见滑动冲突场景与解法 | 已完成（E24~E26 + R4 实测通过，CANCEL 现场完整入镜） |
-| 06 | 第4章 | View 工作原理 | measure/layout/draw 三流程、MeasureSpec、自定义 View 四类实践 | 未开始 |
+| 06 | 第4章 | [View 工作原理](06-View工作原理.md) | measure/layout/draw 三流程、MeasureSpec、自定义 View 四类实践 | 进行中（测量台已就绪：E27~E29） |
 | 07 | 第5章 | RemoteViews | 通知栏/桌面小部件、RemoteViews 的构造与反射机制 | 未开始 |
 | 08 | 第6章 | Drawable | 各类 Drawable 分类解析、自定义 Drawable | 未开始 |
 | 09 | 第7章 | Android 动画 | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 未开始 |

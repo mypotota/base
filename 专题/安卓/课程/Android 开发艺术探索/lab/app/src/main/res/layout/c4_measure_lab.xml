@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/tv_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="4dp"
+            android:text="E27：三个同款 ProbeView 只差布局参数——看 adb logcat -s ViewProbe 里 onMeasure 收到的 SpecMode。\nE29 陷阱预告：wrap_content 那个红框现在撑满了整行（默认 onMeasure 不处理 AT_MOST）。"
+            android:textSize="13sp" />
+
+        <com.zhao.artexplore.c4.ProbeGroup
+            android:id="@+id/group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#EEEBE6">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <com.zhao.artexplore.c4.ProbeView
+                    android:id="@+id/probe_match"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp" />
+
+                <com.zhao.artexplore.c4.ProbeView
+                    android:id="@+id/probe_wrap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="8dp" />
+
+                <com.zhao.artexplore.c4.ProbeView
+                    android:id="@+id/probe_fixed"
+                    android:layout_width="100dp"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+        </com.zhao.artexplore.c4.ProbeGroup>
+
+        <Button
+            android:id="@+id/btn_remeasure"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="触发重新测量（显隐标题）" />
+
+    </LinearLayout>
+
+</ScrollView>

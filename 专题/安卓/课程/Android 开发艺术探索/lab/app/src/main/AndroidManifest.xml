@@ -112,6 +112,10 @@
             android:name=".c3.DispatchLabActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c4.MeasureLabActivity"
+            android:exported="false" />
+
         <!-- E17/E18 的两个跨进程服务都跑在 :remote 进程（和进程 B 同一个） -->
         <service
             android:name=".c2.MessengerService"
