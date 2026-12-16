@@ -1,6 +1,9 @@
 package com.zhao.artexplore.c1
 
+import android.content.Intent
 import android.os.Bundle
+import com.zhao.artexplore.c1.LaunchTopActivity
+import com.zhao.artexplore.c1.LaunchTaskActivity
 import com.zhao.artexplore.databinding.C1LaunchFBinding
 
 /**
@@ -18,6 +21,8 @@ class LaunchStandardActivity : LifecycleLogActivity() {
     setContentView(binding.root)
 
     binding.tvIntentData.text = "intent.data = ${intent?.dataString ?: "null"}"
+    binding.btnGoTop.setOnClickListener { startActivity(Intent(this, LaunchTopActivity::class.java)) }
+    binding.btnGoTask.setOnClickListener { startActivity(Intent(this, LaunchTaskActivity::class.java)) }
     binding.btnBack.setOnClickListener { finish() }
   }
 }

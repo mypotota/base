@@ -19,7 +19,12 @@
 | singleTask | **任务栈内全局唯一**；复用时其上所有 Activity 出栈销毁 | onNewIntent | 应用主入口、内容详情页 |
 | singleInstance | 独占整个任务栈（task 里永远只有它） | onNewIntent | 系统级共享入口，实际业务中很少用 |
 
-复用时的完整回调序列（重点）：`onNewIntent → onRestart → onStart → onResume`——**不走 onCreate**，所以通过 Intent 传的新数据要靠 onNewIntent 接住。
+复用时的回调序列（重点，**已实机纠正**）：不重建、不走 onCreate，最终都会走 onNewIntent，但它到达的位置取决于实例当时的状态：
+
+- 实例只是被 pause（如自启，E8/E10/E12 实测）：`onPause → onNewIntent → onResume`
+- 实例已被 stop（如 E11 从 F 拉回）：`onRestart → onStart → onNewIntent → onResume`
+
+统一规则：**onNewIntent 一定在 onResume 之前送达**（API 36 实测）。通过 Intent 传的新数据要靠 onNewIntent 接住。
 
 > [!WARNING] onNewIntent 的经典坑（书 1.2.4）
 > 系统不会自动更新 Activity 内的 intent 引用。不调 `setIntent(intent)` 的话，`getIntent()` 永远返回**第一次创建时**的旧意图。实验台的三个模式 Activity 都示范/练习了这一点。
@@ -52,15 +57,21 @@ adb shell am start -a android.intent.action.VIEW -d "artexplore://other"     # h
 
 ## 5. 实验清单（先预测，再跑）
 
-| # | 操作 | 预测要点 | 验证 |
+| # | 操作 | 预测要点 | 验证（2026-12-16 实机） |
 | --- | --- | --- | --- |
-| E8 | Top → 再次启动自己 | 复用：onNewIntent，哈希不变 | ☐ |
-| E9 | Top → 打开 F → 从 F 再启动 Top | **新实例**！singleTop 只认"恰在栈顶" | ☐ |
-| E10 | Task → 再次启动自己 | 复用：onNewIntent，哈希不变 | ☐ |
-| E11 | Task → 打开 F → 再启动 Task | **F 被销毁出栈**，Task 复用 | ☐ |
-| E12 | Instance → 再次启动自己 | 复用：onNewIntent | ☐ |
-| E13 | Instance → 打开 F | F 的 @task 编号 ≠ Instance 的（独占任务栈） | ☐ |
-| E14 | adb 隐式启动 artexplore://lesson2 | 匹配到 F，tv_intent_data 显示 data；换 host 失败 | ☐ |
+| E8 | Top → 再次启动自己 | 复用：onNewIntent，哈希不变 | ✅ `8d05f48` 不变 |
+| E9 | Top → 打开 F → 从 F 再启动 Top | **新实例**！singleTop 只认"恰在栈顶" | ✅ `9140e3f` 走 onCreate，两 Top 共存 |
+| E10 | Task → 再次启动自己 | 复用：onNewIntent，哈希不变 | ✅ `3d1e6e4` 不变 |
+| E11 | Task → 打开 F → 再启动 Task | **F 被销毁出栈**，Task 复用 | ✅ `onRestart→onStart→onNewIntent→onResume`，F onDestroy |
+| E12 | Instance → 再次启动自己 | 复用：onNewIntent | ✅ `ff37f7d` 不变 |
+| E13 | Instance → 打开 F | F 的 @task 编号 ≠ Instance 的（独占任务栈） | ✅ F 进 task30（应用默认 affinity 任务），Instance 独守 task31 |
+| E14 | adb 隐式启动 artexplore://lesson2 | 匹配到 F，tv_intent_data 显示 data；换 host 失败 | ✅ 成功送达 data；`artexplore://other` unable to resolve |
+
+实验期间的两个额外实机发现：
+
+1. **exported 语义**：给 Activity 挂了 intent-filter 但 `exported="false"` 时，外部调用方（adb shell、浏览器）的隐式启动**根本不会进入匹配流程**，直接报 unable to resolve。对外入口必须 `exported="true"`（Android 12 起带 filter 的组件必须显式声明该属性）。
+2. **调用方决定任务归属**：同一个 F，从 Task 页内启动 → 与 Task 同栈（@task23）；shell 用 `am start` 启动 → 报错行里可见 `flg=0x10000000`（即 `FLAG_ACTIVITY_NEW_TASK`），F 被放进应用默认任务（@task25）。"Application Context / shell 没有当前任务，必须 NEW_TASK"这条面试题的现场证据。
+3. **back 弹空一个任务 → 前台移交给下一个任务**（用户作业实测）：E13 之后栈内为 task30=[Menu,F]、task31=[Instance]。连按 back 弹掉 F、Menu 后 task30 消亡，系统没有回桌面，而是把 task31 切到前台——躺了三分钟、从未 onDestroy 的 Instance 直接 `onRestart→onStart→onResume`。两个结论：① "复活"实为任务级前台移交，实例从未死亡；② F 盖住的是整个 task31，不只是 Instance 这个 Activity。另注意全程进程号不变：任务是组织单元，不是进程。
 
 > [!NOTE] 现代差异
 > 书成书时代任务栈模型简单，Android 12 起系统对任务/窗口管理重构（trunk-stable），后台启动 Activity（BAL）也加了严格限制。四种模式的基础语义不变，但"task 什么时候新建/合并"这类边角行为**以实机 dumpsys 输出为准**——这课的实验法就是为此设计的。

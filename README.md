@@ -6,7 +6,7 @@
 | --- | --- |
 | [《深入理解 Android 卷 I》](专题/安卓/课程/深入理解%20Android%20卷%20I/README.md) | 课程讲义、进度、实验与错题。已讲到 2.4，下一课为 2.5 JNI |
 | [Handler 消息机制](专题/安卓/课程/Handler%20消息机制/README.md) | 四篇交互式学习笔记：全景图解、亲手实现 Mini-Handler、AOSP 源码对照、同步屏障与异步消息，附可运行 lab |
-| [《Android 开发艺术探索》](专题/安卓/课程/Android%20开发艺术探索/README.md) | 任玉刚同名书逐章精读 + ArtExplore Demo 工程（传统 View 体系），进行到 1.2 启动模式 |
+| [《Android 开发艺术探索》](专题/安卓/课程/Android%20开发艺术探索/README.md) | 任玉刚同名书逐章精读 + ArtExplore Demo 工程（传统 View 体系），第 1 章已完成，下一课第 2 章 IPC |
 | [AOSP 8.1](专题/安卓/AOSP/Android-8.1/安卓8.1专题索引.md) | 版本实战、Settings 崩溃修复、整编和模拟器启动 |
 | [AOSP 10](专题/安卓/AOSP/Android-10/学习路线与章节索引.md) | 历史实验与源码学习路线，含进程地图、Settings 改动、日志与调用栈 |
 | [HSkydroid-H16](专题/安卓/设备/HSkydroid-H16/专题索引.md) | Android 8.1 移植、实机反馈、风扇、音频、显示、旋钮与无线排障 |
