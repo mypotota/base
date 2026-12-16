@@ -45,6 +45,24 @@ measure 过程中，系统把"父容器对我的约束 + 我自己的 LayoutPara
 
 ViewGroup 的特殊点：它默认 `willNotDraw = true`——不重写 onDraw 就不给你画的机会（设了 background 会自动翻回 false）。
 
+E28 探针日志实录（节选，流程顺序一目了然）：
+
+```text
+[Group] onMeasure 开始（先量孩子，再定自己）
+[match_parent] onMeasure 宽=EXACTLY(1038) 高=EXACTLY(168) → 测得 1038x168
+[wrap_content] onMeasure 宽=AT_MOST(1038) 高=EXACTLY(168) → 测得 1038x168
+[100dp] onMeasure 宽=EXACTLY(263) 高=EXACTLY(168) → 测得 263x168
+[Group] onMeasure 结束 → 测得 1080x588        ← 注意：这已是 onMeasure 整轮的第 3 次执行
+[Group] onLayout changed=true
+[match_parent] onSizeChanged 0x0 → 1038x168
+[match_parent] onLayout left=21 top=21
+…
+[Group] onDraw（自己有背景才会走到这）
+[Group] dispatchDraw（开始画孩子们）
+```
+
+两个读日志的收获：① measure→layout→draw 的顺序与"Group 先量孩子再定自己"的层级顺序，全部与理论一致；② **onMeasure 整轮跑了 3 次**——书上"measure 可能执行多次"是实锤，onMeasure 必须幂等、轻快。
+
 ## 3. wrap_content 失效的根源（书 4.1.3 的隐藏考点）
 
 View 默认的 `onMeasure` → `getDefaultSize(measureSpec)`，其逻辑是：
@@ -56,6 +74,14 @@ UNSPECIFIED → 建议160px?（sUseZeroUnspecifiedMeasureSpec 决定，一般 0�
 ```
 
 所以：**不重写 onMeasure 的自定义 View，wrap_content 表现得和 match_parent 一模一样**——AT_MOST 模式下它拿走了全部上限。这不是 bug，是默认实现的语义："我不管内容多大，你给了上限我就用满"。修复方法：在 onMeasure 里对 AT_MOST 给出自己内容驱动的尺寸。
+
+E27 的实机截图就是案发现场——三个同款 View 只差布局参数：
+
+![E27 实机：wrap_content 的红框（中）与 match_parent（上）一样宽——默认 onMeasure 把 AT_MOST 的上限吃满了；只有固定 100dp 的（下）拿到精确值 263px](img/e27-wrap陷阱-三个红框.png)
+
+修复后（onMeasure 对 AT_MOST 返回自己的默认尺寸 150dp）：
+
+![E29 实机：中间红框缩到 393px（150dp×密度 2.625），日志同步显示"AT_MOST(1038) → 测得 393x168"——测量权回到内容手里](img/e29-wrap修复后.png)
 
 ## 4. 自定义 View 的四类姿势与三条纪律（书 4.3）
 
@@ -72,9 +98,9 @@ UNSPECIFIED → 建议160px?（sUseZeroUnspecifiedMeasureSpec 决定，一般 0�
 
 | # | 操作 | 预测要点 | 验证 |
 | --- | --- | --- | --- |
-| E27 | 三个同款 ProbeView（match/wrap/100dp）的 onMeasure 实测 | match→EXACTLY(父size)；wrap→AT_MOST(父size) 但**测量结果撑满**（陷阱）；100dp→EXACTLY(275) | ☐ |
-| E28 | ProbeGroup 的流程日志 | 顺序：Group.onMeasure（量自己+量孩子）→ 孩子们 onMeasure → Group.onSizeChanged/onLayout → Group.onDraw/dispatchDraw → 孩子们 onDraw | ☐ |
-| E29 | 修复 wrap_content | ProbeView 的 onMeasure 处理 AT_MOST → wrap 的测量宽度变成默认 150dp | ☐ |
+| E27 | 三个同款 ProbeView（match/wrap/100dp）的 onMeasure 实测 | match→EXACTLY(父size)；wrap→AT_MOST(父size) 但**测量结果撑满**（陷阱）；100dp→EXACTLY(275) | ✅ EXACTLY(1038) / AT_MOST(1038)→测得 1038 / EXACTLY(263)（100dp×密度 2.625，本机父内容宽 1038） |
+| E28 | ProbeGroup 的流程日志 | 顺序：Group.onMeasure（量自己+量孩子）→ 孩子们 onMeasure → Group.onSizeChanged/onLayout → Group.onDraw/dispatchDraw → 孩子们 onDraw | ✅ 顺序全部一致；额外实锤：onMeasure 整轮跑了 **3 次** |
+| E29 | 修复 wrap_content | ProbeView 的 onMeasure 处理 AT_MOST → wrap 的测量宽度变成默认 150dp | ✅ 用户实现 + 审阅整理（去掉 super 双调用、logSpec 移到 setMeasuredDimension 之后），实测 wrap → 393x168 |
 
 ## 6. 面试自查清单
 

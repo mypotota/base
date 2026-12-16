@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
+import kotlin.math.min
 
 /**
  * E27/E29 探针 View：把 onMeasure 收到的 MeasureSpec 解码打出来，同时画红框显示"测得宽度"。
@@ -29,24 +30,25 @@ class ProbeView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
   private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(210, 60, 60) }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-    // TODO(human): 修复 wrap_content 失效——
-    //  父类默认实现（getDefaultSize）对 AT_MOST 也返回 specSize（=父容器大小），
-    //  效果等同 match_parent（看红框：wrap 那个现在撑满了整行）。
-    //  任务：解码两个 spec 的 mode；mode == EXACTLY 用 specSize，否则用 (DEFAULT_SIZE_DP * density)；
-    //  最后 setMeasuredDimension(w, h) 替代 super 那行。合计约 8 行。
-    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    logSpec(widthMeasureSpec, heightMeasureSpec)
-
+    // E29 修复（用户实现，审阅后整理）：mode 判断完全接管测量，不再调默认实现。
+    // 进阶 TODO：AT_MOST 应返回 min(内容需要的大小, specSize)——固定值版对内容超出上限的场景会溢出。
     val modeW = MeasureSpec.getMode(widthMeasureSpec)
     val modeH = MeasureSpec.getMode(heightMeasureSpec)
+    val spaceWidth = MeasureSpec.getSize(widthMeasureSpec)
+    val spaceHeight = MeasureSpec.getSize(heightMeasureSpec)
 
-    if(modeW == MeasureSpec.EXACTLY){
-      MeasureSpec.getSize(widthMeasureSpec)
+    val w: Int = when(modeW){
+      MeasureSpec.EXACTLY->MeasureSpec.getSize(widthMeasureSpec)
+      MeasureSpec.AT_MOST -> min(spaceWidth,)
+      else->(DEFAULT_SIZE_DP * density).toInt()
+    }
+    val h: Int = when(modeH){
+      MeasureSpec.EXACTLY->MeasureSpec.getSize(heightMeasureSpec)
+      else->(DEFAULT_SIZE_DP * density).toInt()
     }
 
-
-
-
+    setMeasuredDimension(w, h)
+    logSpec(widthMeasureSpec, heightMeasureSpec) // 移到最后：日志必须反映最终测量值
   }
 
   private fun logSpec(wSpec: Int, hSpec: Int) {
