@@ -19,5 +19,6 @@ class C2MenuActivity : LifecycleLogActivity() {
     binding.btnSerial.setOnClickListener { startActivity(Intent(this, SerializableDemoActivity::class.java)) }
     binding.btnMessenger.setOnClickListener { startActivity(Intent(this, MessengerClientActivity::class.java)) }
     binding.btnBook.setOnClickListener { startActivity(Intent(this, BookManagerClientActivity::class.java)) }
+    binding.btnPool.setOnClickListener { startActivity(Intent(this, BinderPoolClientActivity::class.java)) }
   }
 }

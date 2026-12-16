@@ -73,7 +73,7 @@ Messenger 本质是基于 AIDL 的封装（它的 IMSessenger 就是一个 AIDL 
 | E16 | 序列化对比页运行 | Parcelable 体积小于 Serializable；回读数据完整 | ✅ 132 字节 vs 116 字节，回读均为"深入理解Java虚拟机 / 129.0"（协议补全后两端对齐） |
 | E17 | Messenger 跨进程收发消息 | 消息串行到达，服务端可回信 | ✅ 客户端收到回信；日志 `binder 描述符=android.os.IMessenger`（证明 Messenger 基于 AIDL），服务端 pid=5770（:remote） |
 | E18 | AIDL BookManager + 双向回调 | addBook/getBooks 跨进程可用，onNewBookArrived 能回调客户端 | ✅ 注册（监听数=1）、拉书单（深拷贝）、addBook（Binder 线程 7550 执行）、回调到达且 UI 经 Handler.post 刷新；回调线程名 `binder:7187_1/2` 即客户端 Binder 线程池本体 |
-| E19 | BinderPool 连接池（待建） | 一个 Service 承载多个业务 Binder | ☐ |
+| E19 | BinderPool 连接池 | 一个 Service 承载多个业务 Binder | 进行中：计算通路 ✅（desc=IBinderPool，add 运行在 :remote 的 binder:8309_3，结果 43 返回）；ISecurityCenter 加解密待实现 |
 
 ## 7. 面试自查清单
 

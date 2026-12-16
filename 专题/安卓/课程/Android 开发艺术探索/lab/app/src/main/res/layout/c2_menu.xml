@@ -38,4 +38,10 @@
         android:layout_height="wrap_content"
         android:text="E18 · AIDL 书店（含双向回调）" />
 
+    <Button
+        android:id="@+id/btn_pool"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="E19 · BinderPool 连接池" />
+
 </LinearLayout>
