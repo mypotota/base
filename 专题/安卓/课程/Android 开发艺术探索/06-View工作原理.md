@@ -83,6 +83,12 @@ E27 的实机截图就是案发现场——三个同款 View 只差布局参数�
 
 ![E29 实机：中间红框缩到 393px（150dp×密度 2.625），日志同步显示"AT_MOST(1038) → 测得 393x168"——测量权回到内容手里](img/e29-wrap修复后.png)
 
+E30 再进一步：AT_MOST 分支改成真正的内容驱动——量文字（`measureText`）+ padding + 上限截断，同时绘制端与测量端共用同一个显示字符串、用 fontMetrics 计算垂直居中基线：
+
+![E30 实机：wrap_content 红框（中）刚好包住完整一行字，文字不再裁剪——"量的"和"画的"终于成了同一个字符串](img/e30-内容驱动尺寸.png)
+
+第一版内容驱动实现曾把文字裁掉了：测量量的是 `probeName`，绘制画的却是 `"$probeName ${measuredWidth}x${measuredHeight}"`，绘制坐标里还有写死的 `20f` 偏移——量的和画的各说各话，右侧被剪掉。修复的关键不是某个 API，而是确立"**measure 量什么，draw 就画什么**"的契约：两端共用 `displayText()`，坐标全部来自 padding/fontMetrics 这类双端共享的值，魔法数清零。
+
 ## 4. 自定义 View 的四类姿势与三条纪律（书 4.3）
 
 | 姿势 | 适用 | 本课实验 |
@@ -101,6 +107,7 @@ E27 的实机截图就是案发现场——三个同款 View 只差布局参数�
 | E27 | 三个同款 ProbeView（match/wrap/100dp）的 onMeasure 实测 | match→EXACTLY(父size)；wrap→AT_MOST(父size) 但**测量结果撑满**（陷阱）；100dp→EXACTLY(275) | ✅ EXACTLY(1038) / AT_MOST(1038)→测得 1038 / EXACTLY(263)（100dp×密度 2.625，本机父内容宽 1038） |
 | E28 | ProbeGroup 的流程日志 | 顺序：Group.onMeasure（量自己+量孩子）→ 孩子们 onMeasure → Group.onSizeChanged/onLayout → Group.onDraw/dispatchDraw → 孩子们 onDraw | ✅ 顺序全部一致；额外实锤：onMeasure 整轮跑了 **3 次** |
 | E29 | 修复 wrap_content | ProbeView 的 onMeasure 处理 AT_MOST → wrap 的测量宽度变成默认 150dp | ✅ 用户实现 + 审阅整理（去掉 super 双调用、logSpec 移到 setMeasuredDimension 之后），实测 wrap → 393x168 |
+| E30 | AT_MOST 返回内容驱动尺寸（量文字+padding+上限截断），修复文字裁剪 | wrap 红框恰好包住文字；match/100dp 不受影响 | ✅ 量画同源（`displayText()` 共用）+ padding 双端生效 + fontMetrics 垂直居中基线 |
 
 ## 6. 面试自查清单
 

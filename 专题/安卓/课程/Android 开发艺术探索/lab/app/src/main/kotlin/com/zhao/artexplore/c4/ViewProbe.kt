@@ -22,6 +22,8 @@ class ProbeView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
   var probeName: String = "Probe"
 
+  fun displayText() = "$probeName ${measuredWidth}x${measuredHeight}"
+
   private val density = resources.displayMetrics.density
   private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     color = Color.WHITE
@@ -37,7 +39,7 @@ class ProbeView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     val spaceWidth = MeasureSpec.getSize(widthMeasureSpec)
     val spaceHeight = MeasureSpec.getSize(heightMeasureSpec)
 
-    val textWidth = textPaint.measureText(probeName)
+    val textWidth = textPaint.measureText(displayText())
     val fontMetrics = textPaint.fontMetrics
     val textHeight = fontMetrics.bottom - fontMetrics.top
 
@@ -88,6 +90,9 @@ class ProbeView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
     canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
-    canvas.drawText("$probeName ${measuredWidth}x${measuredHeight}", 20f, height / 2f + 10f, textPaint)
+    val fm = textPaint.fontMetrics
+    // 在可用高度里垂直居中，再从“居中位置”换算回基线（- fm.ascent 是因为 ascent 是负数、基线在文字顶部之上）。
+    val baseline = paddingTop + (height - paddingTop - paddingBottom - (fm.descent - fm.ascent)) / 2 - fm.ascent
+    canvas.drawText(displayText(), paddingLeft.toFloat(), baseline, textPaint)
   }
 }
