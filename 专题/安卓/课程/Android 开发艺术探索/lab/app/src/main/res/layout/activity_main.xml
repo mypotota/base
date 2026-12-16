@@ -73,5 +73,12 @@
             android:layout_marginTop="8dp"
             android:text="第 6 章 · Drawable 画廊" />
 
+        <Button
+            android:id="@+id/btn_c7"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 7 章 · Android 动画实验台" />
+
     </LinearLayout>
 </ScrollView>

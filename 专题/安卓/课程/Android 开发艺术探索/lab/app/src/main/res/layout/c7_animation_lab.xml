@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="第 7 章 · Android 动画实验台"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <!-- E36-A：View 动画（补间动画）影像陷阱 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="E36-A · View 动画（TranslateAnimation + fillAfter=true）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="点击【右移】后，分别尝试点击右边停住的按钮，以及左边虚线框原位置："
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="8dp"
+            android:clipChildren="false">
+
+            <!-- 虚线参考框：标记按钮真正的布局位置 -->
+            <View
+                android:layout_width="112dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical|start"
+                android:background="@drawable/c7_dashed_box" />
+
+            <Button
+                android:id="@+id/btn_tween_target"
+                android:layout_width="112dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical|start"
+                android:background="#4A6FA5"
+                android:text="点我计数"
+                android:textColor="#FFFFFF" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_tween_move"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="View 动画右移 300px" />
+
+            <Button
+                android:id="@+id/btn_tween_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="复位" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_tween_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#F3F4F6"
+            android:padding="8dp"
+            android:text="点击次数=0 | left=0, x=0, translationX=0"
+            android:textSize="12sp" />
+
+        <!-- E36-B：帧动画 AnimationDrawable -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="E36-B · 帧动画（AnimationDrawable / animation-list）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/iv_frame_anim"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:src="@drawable/c7_frame_anim" />
+
+            <Button
+                android:id="@+id/btn_frame_toggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="开始帧动画" />
+
+            <TextView
+                android:id="@+id/tv_frame_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="已停止（红→黄→绿轮播）"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- E37-A：属性动画（translationX）对照 E36-A -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="E37-A · 属性动画（ObjectAnimator translationX 对照）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="点击【右移】后对比 E36-A：右边新位置能点中，左边虚线框点不中！"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="8dp"
+            android:clipChildren="false">
+
+            <View
+                android:layout_width="112dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical|start"
+                android:background="@drawable/c7_dashed_box" />
+
+            <Button
+                android:id="@+id/btn_prop_target"
+                android:layout_width="112dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical|start"
+                android:background="#27AE60"
+                android:text="点我计数"
+                android:textColor="#FFFFFF" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_prop_move"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="属性动画右移 300px" />
+
+            <Button
+                android:id="@+id/btn_prop_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="复位" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_prop_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#F3F4F6"
+            android:padding="8dp"
+            android:text="点击=0 | left=0, x=0, tx=0"
+            android:textSize="12sp" />
+
+        <!-- E37-B：修改 Button.width 的 3 组对照 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="E37-B · 修改 Button.width（直接反射踩坑 vs Wrapper vs ValueAnimator）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_width_target"
+            android:layout_width="120dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="#8E44AD"
+            android:text="目标按钮"
+            android:textColor="#FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_width_direct"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="直接反射(坑)"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_width_wrapper"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="Wrapper"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_width_value"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="ValueAnim"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_width_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="复位"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_width_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#F3F4F6"
+            android:padding="8dp"
+            android:text="初始宽：等待测量"
+            android:textSize="12sp" />
+
+        <!-- E37-C：AnimatorSet 编排 + 联动第 6 章 PieDrawable -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="E37-C · AnimatorSet 编排 + 驱动任意对象（第 6 章 PieDrawable.level）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/view_c7_pie"
+                android:layout_width="96dp"
+                android:layout_height="96dp" />
+
+            <Button
+                android:id="@+id/btn_pie_anim_set"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="播放 AnimatorSet" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

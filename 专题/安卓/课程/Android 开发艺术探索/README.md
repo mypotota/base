@@ -14,7 +14,7 @@
 | 06 | 第4章 | [View 工作原理](06-View工作原理.md) | measure/layout/draw 三流程、MeasureSpec、自定义 View 四类实践 | 已完成（E27~E30 实测通过：组合表/流程顺序/wrap_content 修复/内容驱动尺寸+文字裁剪修复） |
 | 07 | 第5章 | [RemoteViews](07-RemoteViews.md) | 通知栏/桌面小部件、RemoteViews 的构造与反射机制 | 已完成（E31 通知回放实拍 + E32 小部件全链路，RemoteViews 指纹前后对比实锤） |
 | 08 | 第6章 | [Drawable](08-Drawable.md) | 各类 Drawable 分类解析、自定义 Drawable | 已完成（E33~E35 实测通过：XML 家族渲染/selector 状态机/level 驱动/自定义 PieDrawable 契约） |
-| 09 | 第7章 | Android 动画 | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 未开始 |
+| 09 | 第7章 | [Android 动画](09-Android动画.md) | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 进行中（第 2 节：E37 属性动画与 ViewWrapper） |
 | 10 | 第8章 | Window 与 WindowManager | Window 体系、WindowManager 添加 View、Window 类型与权限 | 未开始 |
 | 11 | 第9章 | 四大组件工作过程 | Activity/Service/BroadcastReceiver/ContentProvider 的工作原理 | 未开始 |
 | 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | 未开始 |

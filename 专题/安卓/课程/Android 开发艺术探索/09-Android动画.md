@@ -1,0 +1,69 @@
+# 09 · Android 动画：从视觉幻影到属性驱动
+
+《Android 开发艺术探索》第 7 章 · 开始于 2026-12-16（随学习小节持续完善）
+
+对应实验：[lab/](lab/) `c7` 包的动画实验台（`AnimationLabActivity`）。
+
+---
+
+## 1. 三种动画全景与 View 动画的"影像陷阱"（书 7.1 ~ 7.2）
+
+Android 动画分为三大家族：
+
+| 类型 | 代表类 / XML | 底层机制 | 核心特点 / 局限 |
+| --- | --- | --- | --- |
+| **View 动画**（补间动画） | `Translate/Scale/Rotate/AlphaAnimation`、`AnimationSet` | 绘制时在父容器 `ViewGroup.drawChild()` 对 `Canvas` 应用 `Transformation` 矩阵 | 只改变**视觉影像**，不改 View 真实布局坐标与 `translationX/Y`；仅作用于 `View` |
+| **帧动画** | `AnimationDrawable`（`<animation-list>`） | 本质是第 6 章的 `Drawable`，按时长逐帧切换内部图片 | 写法简单，但大尺寸位图多帧连播极易触发 **OOM** |
+| **属性动画**（API 11+） | `ValueAnimator`、`ObjectAnimator`、`AnimatorSet` | 每帧计算新值并真实修改目标对象属性 | 可作用于**任意对象的任意属性**，改变 View 坐标后点击热区同步跟随 |
+
+### View 动画的本质与两个保留场景
+
+- **影像陷阱**：对 View 执行 `TranslateAnimation(0 → 300px)` 并设 `fillAfter = true` 后，虽然画面停在右侧 300px 处，但 `left`、`x`、`translationX` 全未变化；事件分发（05 课）命中检测看的是真实坐标，因此**点击新位置无响应，点击原位置反而能触发 `OnClickListener`**。
+- **至今仍在使用的两个 View 动画场景（书 7.1.3）**：
+  1. `LayoutAnimation`：作用于 `ViewGroup`，让所有子 View 按延迟依次进场；
+  2. Activity 切换动画：`overridePendingTransition(enterAnim, exitAnim)`（Android 14+ 推荐 `overrideActivityTransition`），需紧跟 `startActivity()` 或 `finish()` 调用。
+
+### E36 · View 动画热区陷阱 + 帧动画（实验台第 1 节）
+
+- **实验代码**：[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)、[c7_animation_lab.xml](lab/app/src/main/res/layout/c7_animation_lab.xml)、[c7_frame_anim.xml](lab/app/src/main/res/drawable/c7_frame_anim.xml)
+- **验证步骤**：
+  1. **E36-A**：点击「View 动画右移 300px」，观察状态栏 `left / x / tx` 数值是否变化；再分别点击**右边停住的蓝色按钮**与**左边灰色虚线原位置**，观察计数变化。
+  2. **E36-B**：点击「开始帧动画 / 停止帧动画」，观察 `<animation-list>` 驱动的红→黄→绿轮播（`onDestroy` 中记得 `stop()`）。
+- **实验状态**：✅ 已实机验证（顺手明确：`AnimationDrawable` 挂 `android:src` 用 `imageView.drawable` 取、挂 `android:background` 用 `view.background` 取，两者都支持帧动画）
+
+---
+
+## 2. 属性动画核心与改任意属性的 3 种套路（书 7.3.1 ~ 7.3.5）
+
+### 核心三剑客
+
+- **`ValueAnimator`**：数值发动机，不绑定目标对象，只按时长从起点算到终点，在 `addUpdateListener` 里把每帧数值交给你自己处理。
+- **`ObjectAnimator`**：继承自 `ValueAnimator`，每帧算完新值后**自动反射调用 `target.setXxx(value)`** 修改目标属性（如 `translationX`、`alpha`，甚至自定义 `PieDrawable` 的 `level`）。
+- **`AnimatorSet`**：组合编排器，支持 `playTogether` / `playSequentially` / `play(a).with(b).before(c).after(d)`。
+
+### `ObjectAnimator` 生效的 2 个硬性前提（面试必考）
+
+执行 `ObjectAnimator.ofInt(obj, "abc", ...)` 必须同时满足：
+1. `obj` 必须有 **`setAbc()`** 方法；若**只传终点值未传起点值**（如 `ofInt(obj, "abc", 500)`），还必须有 **`getAbc()`** 读取初始值，否则直接 **Crash**。
+2. `setAbc()` 内部的修改必须真正反映到 UI 上（触发 `invalidate()` 或 `requestLayout()`），否则内存值变了屏幕却不动。
+
+### 经典难题：为什么直接给 `Button` 的 `width` 做 `ObjectAnimator` 会失效？
+
+- `Button` 继承自 `TextView`，`View.getWidth()` 返回的是当前布局宽度（`right - left`），而 `TextView.setWidth(int)` 改的其实是 **`minWidth` / `maxWidth`**，并不是 `LayoutParams.width`！当按钮布局宽为固定值（`EXACTLY`）时，`setWidth` 根本拉不动按钮。
+- **书 7.3.5 给出的 3 种解法**：
+  1. **给类加 getter/setter**（前提：拥有源码，如自定义 View）；
+  2. **包装类（`ViewWrapper`）代理**：提供 `getWidth()` / `setWidth()` 间接读写 `target.layoutParams.width` 并调用 `target.requestLayout()`；
+  3. **`ValueAnimator` + `AnimatorUpdateListener`**：无反射开销，每帧回调里手动更新 `layoutParams.width` 并 `requestLayout()`。
+
+### E37 · 属性动画三联实验（实验台第 2 节）
+
+- **实验代码**：[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)（`setupE37PropertyAnimators` + `ViewWrapper`）
+- **验证步骤**：
+  1. **E37-A**：点击「属性动画右移 300px」，观察 `left` 不变而 `tx=300 / x=300`；实测右边按钮可点击、左边虚线框无效，与 E36-A 上下对比。
+  2. **E37-B**：依次点击「直接反射(坑)」→「Wrapper」→「ValueAnim」，亲眼对比直接反射拉不动按钮、后两种丝滑拉宽至 2 倍（观察 `view.width` 与 `lp.width`）。
+  3. **E37-C**：点击「播放 AnimatorSet」，观察 `ObjectAnimator` 直接驱动第 6 章的 `PieDrawable.level` 展开扇形 + 并行缩放 + 结束后接旋转 360°。
+- **实验状态**：待实机验证
+
+## 3. 插值器、估值器与源码工作原理（待推进）
+
+## 4. 生产实践与动画避坑清单（待推进）
