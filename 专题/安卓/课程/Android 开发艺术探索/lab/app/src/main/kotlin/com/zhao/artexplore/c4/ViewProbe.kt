@@ -37,13 +37,24 @@ class ProbeView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     val spaceWidth = MeasureSpec.getSize(widthMeasureSpec)
     val spaceHeight = MeasureSpec.getSize(heightMeasureSpec)
 
+    val textWidth = textPaint.measureText(probeName)
+    val fontMetrics = textPaint.fontMetrics
+    val textHeight = fontMetrics.bottom - fontMetrics.top
+
+
+
     val w: Int = when(modeW){
       MeasureSpec.EXACTLY->MeasureSpec.getSize(widthMeasureSpec)
-      MeasureSpec.AT_MOST -> min(spaceWidth,)
+      MeasureSpec.AT_MOST -> {
+        min(textWidth.toInt()+paddingLeft+paddingRight,spaceWidth)
+      }
       else->(DEFAULT_SIZE_DP * density).toInt()
     }
     val h: Int = when(modeH){
       MeasureSpec.EXACTLY->MeasureSpec.getSize(heightMeasureSpec)
+      MeasureSpec.AT_MOST -> {
+        min(textHeight.toInt()+paddingTop+paddingBottom,spaceHeight)
+      }
       else->(DEFAULT_SIZE_DP * density).toInt()
     }
 
