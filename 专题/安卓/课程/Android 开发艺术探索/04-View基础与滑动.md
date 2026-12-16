@@ -75,10 +75,10 @@ computeScroll()                                          ← 重绘回调里询�
 
 | # | 操作 | 预测要点 | 验证 |
 | --- | --- | --- | --- |
-| E20 | 坐标台拖动手指 | `rawX − (left+getX)` 的差值在拖动全程**恒定**；移动 View 后 left 与 x 同变、translationX 变 | ☐ |
-| E21 | 快速滑动后松手 | VelocityTracker 读出 xVelocity（px/s）；低于 TouchSlop 的抖动不算滑动 | ☐ |
-| E22 | 依次点五种滑动 | ①容器 scrollBy 后 box 视觉向**左上**移（方向相反）；②~⑤ box 本体右下移，但只有②的 left 不变 | ☐ |
-| E23 | Scroller 弹性回滚 | 日志可见连续多帧 currX 插值（对比 scrollTo 的瞬移） | ☐ |
+| E20 | 坐标台拖动手指 | `rawX − (left+getX)` 的差值在拖动全程**恒定**；移动 View 后 left 与 x 同变、translationX 变 | ✅ 差值实测恒定（本机=0）；跟随拖动后 left=33/top=372 持久保留；`event.x = 手指屏幕位置 − left` 分毫验证（300−33=267） |
+| E21 | 快速滑动后松手 | VelocityTracker 读出 xVelocity（px/s）；低于 TouchSlop 的抖动不算滑动 | ✅ 600px/600ms 匀速拖动实测 999px/s（理论 1000）；本机 TouchSlop=46px |
+| E22 | 依次点五种滑动 | ①容器 scrollBy 后 box 视觉向**左上**移（方向相反）；②~⑤ box 本体右下移，但只有②的 left 不变 | ✅ ① scrollX=100 而 left=105 不动（方向陷阱实锤）；② translationX=100 时 x=205=105+100（恒等式实测）；③ margin 经 requestLayout 异步生效（读早了会误判没动）；④⑤ offset/layout 累计 left=305/405 |
+| E23 | Scroller 弹性回滚 | 日志可见连续多帧 currX 插值（对比 scrollTo 的瞬移） | ✅ 探针日志记录完整帧序列 `(0,0)→(-6,-6)→(-61,-61)→…→(-300,-300)`，终点后 moving=false 停机；⚠️ 状态文本只在按钮点击时刷新，动画期间显示旧值——"UI 是快照不是数据源"第二次现形 |
 
 ## 6. 面试自查清单
 
