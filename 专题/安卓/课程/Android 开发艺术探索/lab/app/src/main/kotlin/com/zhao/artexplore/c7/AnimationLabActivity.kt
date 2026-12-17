@@ -223,8 +223,9 @@ class AnimationLabActivity : LifecycleLogActivity() {
           this.interpolator = interpolator
           addUpdateListener { anim ->
             val f = anim.animatedValue as Float
-            // currentPlayTime 是"调用时的墙上时钟"，不是这一帧的 VSync 时间戳，逐帧取值并不整齐，
-            // 所以按 100ms 分桶、每桶打印第一帧，而不是判断 t % 100。
+            // currentPlayTime 取的是"调用时刻"的时钟（ValueAnimator: currentAnimationTimeMillis() - mStartTime），
+            // 实测与该帧的 VSync 时间戳相差不到 1ms。按 100ms 分桶、每桶打印第一帧：采样均匀，
+            // 也不依赖 t % 100 这种亚毫秒相位（t=17 会漏、t=16 会中）。
             val t = anim.currentPlayTime
             playTimes += t
             val bucket = t / 100
