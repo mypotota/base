@@ -118,37 +118,20 @@ class WindowLabActivity : LifecycleLogActivity() {
       }
 
       MotionEvent.ACTION_MOVE -> {
-        ball?.let {
-          val rawX = event.rawX
-          val rawY = event.rawY
-          val deltaX = rawX - downRawX
-          val deltaY = rawY - downRawY
-          ballParams?.x = deltaX.toInt()
-          ballParams?.y = deltaY.toInt()
-          (window.windowManager as WindowManager).updateViewLayout(it,ballParams)
-          updateStatus("移动 raw=(${event.rawX.toInt()}, ${event.rawY.toInt()}) params=($downParamX, $downParamY) delta=($deltaX, $deltaY)")
-          downRawX = rawX
-          downRawY = rawY
-        }
-        // ════════════════════════ TODO() 位置留白 ════════════════════════
-        // 【输入/上下文】
-        //   · event.rawX/rawY：手指在【整个屏幕坐标系】里的实时位置（不是相对球的，也不是相对本页布局的）
-        //   · downRawX/downRawY：按下瞬间的屏幕坐标快照（已帮你记好）
-        //   · downParamX/downParamY：按下瞬间窗口的 x/y 快照（窗口在屏幕里的位置，WMS 裁决用）
-        //   · 记住层级差：手指坐标是「屏幕系」，窗口 x/y 也是「屏幕系」，但点击事件的 x/y 才是「窗口内系」
-        //
-        // 【思考方向 / 关键 API】
-        //   ① delta 模式（E20 老朋友）：位移差 = 当前 raw - down 时的 raw
-        //   ② 新位置 = down 时的 params + 位移差 → 写回 ballParams!!.x / .y
-        //   ③ 关键一步：只改 x/y 是「内存自嗨」，必须调用
-        //      (window.windowManager as WindowManager).updateViewLayout(ball!!, ballParams!!)
-        //      把新参数跨进程提交给 WMS 重新裁决——这正是本课「画在你、裁在 WMS」的契约现场
-        //
-        // 【预期效果】
-        //   · 球实时跟手；状态栏每次提交都刷新「第 N 次裁决请求：x=? y=?」
-        //   · logcat -s WindowLab 里每帧打印新的 x/y；实现错误时球会跳变或纹丝不动
-        //
-        // TODO("实现 ACTION_MOVE 的拖动跟手：算 delta → 更新 params.x/y → updateViewLayout 提交 WMS 重裁决")
+        val ballView = ball ?: return true
+        val params = ballParams ?: return true
+        // delta 模式（绝对快照式）：位移差 = 当前 raw − 按下时的 raw
+        // 快照 downRawX/Y 整次拖动【不重置】——它是这次手势的全局参照物
+        val deltaX = (event.rawX - downRawX).toInt()
+        val deltaY = (event.rawY - downRawY).toInt()
+        // 新位置 = 按下时的窗口位置快照 + 位移差（缺了 downParamX/Y 就是"把位移当位置"）
+        params.x = downParamX + deltaX
+        params.y = downParamY + deltaY
+        // 跨进程提交：把新 x/y 交给 WMS 重新裁决（只改内存不提交 = 自嗨，球不会动）
+        (window.windowManager as WindowManager).updateViewLayout(ballView, params)
+        updateCount++
+        updateStatus("第 $updateCount 次裁决请求：params=(${params.x}, ${params.y})  delta=($deltaX, $deltaY)")
+        Log.d(TAG, "MOVE count=$updateCount x=${params.x} y=${params.y}")
       }
 
       MotionEvent.ACTION_UP -> {
