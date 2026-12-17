@@ -118,6 +118,15 @@ class WindowLabActivity : LifecycleLogActivity() {
       }
 
       MotionEvent.ACTION_MOVE -> {
+        ball?.apply {
+          val rawX = event.rawX
+          val rawY = event.rawY
+          val deltaX = rawX - downRawX
+          val deltaY = rawY - downRawY
+          val newX = downParamX + deltaX
+          val newY = downParamY + deltaY
+          (window.windowManager as WindowManager).updateViewLayout()
+        }
         // ════════════════════════ TODO() 位置留白 ════════════════════════
         // 【输入/上下文】
         //   · event.rawX/rawY：手指在【整个屏幕坐标系】里的实时位置（不是相对球的，也不是相对本页布局的）
