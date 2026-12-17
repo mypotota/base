@@ -175,3 +175,22 @@ E/WindowLab: android.view.WindowManager$BadTokenException:
 
 - **书的解法（8.2.4）**：非 Activity context 创建 Dialog，需改 `TYPE_APPLICATION_OVERLAY(2038)` 并申请 `SYSTEM_ALERT_WINDOW` 权限——本质是绕开门禁②，改走"系统级悬浮窗"的门禁③；绝大多数场景**直接传 Activity** 才是正解。
 - **与 E42 汇合成一线**：同一个 `BadTokenException`，E42 是"权限分支"（`permission denied for window type 2000`），E43 是"token 分支"（`token null is not valid`）——异常名相同，门禁不同，看 message 区分。
+
+### 三大契约条款的分工（费曼检验沉淀）
+
+> **token 管你从哪来（身份证/来源担保）· type 管你在哪一层（门牌号/z 序层级）· flags 管你自己的开关（房间规矩）。**
+
+易混点：**"防止第三方盖住系统组件"是 type 层级表 + 门禁③权限的职责，不是 flags**——flags 全家（`FLAG_NOT_FOCUSABLE`/`NOT_TOUCH_MODAL`…）都只开关**这一个窗口自身**的行为，管不了跨应用的层级压制。
+
+---
+
+## 4. 生产实践与面试高频避坑清单（书第 8 章全景提炼）
+
+| 避坑项 | 踩坑现象与根因 | 生产标准解法 |
+| --- | --- | --- |
+| **1. `BadTokenException` 两大分支** | ②token 分支：applicationContext 建 Dialog（E43）/ **Activity 已 finish 后才 `show()` Dialog**（token 对应的 app 已退出）；③权限分支：三方应用用系统窗口 type（E42） | Dialog 一律传 Activity context；show 前判 `isFinishing()/isDestroyed()`；真悬浮窗走 `TYPE_APPLICATION_OVERLAY` + `SYSTEM_ALERT_WINDOW` |
+| **2. 重复 `removeView`** | 同一 View 移除两次 → `IllegalArgumentException: not attached to window manager`（三表已清，E41 实锤） | 封装悬浮窗时判 `view.isAttachedToWindow` 或持有 mounted 标志位 |
+| **3. 跨线程更新窗口** | 子线程调 `view.setLayoutParams` / `updateViewLayout` → `CalledFromWrongThreadException`——**`checkThread()` 检查的是"ViewRootImpl 的所有权线程"，不是画图能力**（本章伏笔回收） | 窗口操作统一切回创建线程（`post` / Handler 主线程） |
+| **4. 坐标系陷阱** | `params.x/y` 是相对显示区的**逻辑坐标**，`dumpsys` frame 含状态栏 inset（E41 实测差 63px）；直接拿 `getRawX()` 当窗口内坐标会跳变 | 拖拽用"raw − down 快照"delta 模式（E41 TODO）；判断落点用 `getLocationOnScreen` 对齐坐标系 |
+| **5. `updateViewLayout` 不调 = 内存自嗨** | 只改 `params.x/y` 屏幕纹丝不动（E41 反例实测） | 每次改 LayoutParams 后必须跨进程提交 WMS 重裁决 |
+| **6. View 动画 vs 窗口位置** | E36 影像陷阱的窗口层版本：窗口的屏幕位置由 WMS 裁决，View 动画的 `Transformation` 矩阵骗不过它 | 想挪窗口本体：改 `LayoutParams.x/y` + `updateViewLayout`，而非给根 View 播动画 |
