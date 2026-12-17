@@ -46,6 +46,7 @@ class WindowLabActivity : LifecycleLogActivity() {
     binding.btnMountBall.setOnClickListener { mountBall() }
     binding.btnRemoveBall.setOnClickListener { removeBall("正常移除") }
     binding.btnRemoveTwice.setOnClickListener { removeBall("重复移除(坑)") }
+    binding.btnChallengeStatusBar.setOnClickListener { challengeStatusBarMount() }
     updateStatus("未挂载。先赌三件事再点①：\n· 球的位置（x/y）最终谁说了算？\n· parent 会打印出谁？\n· ③重复移除会抛什么异常？")
   }
 
@@ -157,6 +158,47 @@ class WindowLabActivity : LifecycleLogActivity() {
     } catch (e: Exception) {
       updateStatus("$label 爆出异常（先对照你赌的类型）：\n${e.javaClass.name}\n${e.message}")
       Log.e(TAG, "$label 异常", e)
+    }
+  }
+
+  /**
+   * E42：把同一个球换成 TYPE_STATUS_BAR(2000) 再挂载——token 照旧、身份升级，
+   * 观察 WMS 是放行还是拒绝、以什么方式拒绝。别提前 try 具体异常类型，让原文现身。
+   */
+  private fun challengeStatusBarMount() {
+    val challengeBall = TextView(this).apply {
+      text = "2000?"
+      gravity = Gravity.CENTER
+      setTextColor(0xFFFFFFFF.toInt())
+      textSize = 16f
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(0xFFC0504D.toInt())          // 红球：挑战者
+        setStroke(dp(3), 0xFFE8B04B.toInt())
+      }
+    }
+    val params = WindowManager.LayoutParams(
+      dp(96),
+      dp(96),
+      WindowManager.LayoutParams.TYPE_STATUS_BAR,   // ★ 挑战点：从 2 升级到 2000
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+      PixelFormat.TRANSLUCENT,
+    ).apply {
+      gravity = Gravity.TOP or Gravity.START
+      x = dp(260)
+      y = dp(400)
+      token = window.attributes.token               // token 不变——赌的是"权限"而非"身份"
+      title = "E42挑战球"
+    }
+    try {
+      (window.windowManager as WindowManager).addView(challengeBall, params)
+      // 能走到这里说明 WMS 竟然放行了——立刻撤下并如实记录，这在三方应用上不该发生
+      (window.windowManager as WindowManager).removeView(challengeBall)
+      updateStatus("挑战结果：TYPE_STATUS_BAR 竟然挂载成功？！（反常，需查证）")
+      Log.w(TAG, "TYPE_STATUS_BAR 挂载成功？！")
+    } catch (e: Exception) {
+      updateStatus("挑战被拒 ✅\n异常类型：${e.javaClass.name}\n原文：${e.message}")
+      Log.e(TAG, "TYPE_STATUS_BAR 挑战被拒", e)
     }
   }
 

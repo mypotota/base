@@ -52,7 +52,7 @@ Window 持有 View 的方式**不是普通 ViewGroup 父子关系**：`addView` 
 
 ### E41 · 挂载一个"没有爹"的悬浮球（实验台第 1 节）
 
-- **实验代码**：[WindowLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c8/WindowLabActivity.kt)（`mountBall` / `handleBallTouch` 的 TODO / `removeBall`）、[c8_window_lab.xml](lab/app/src/main/res/layout/c8_window_lab.xml)
+- **实验代码**：[WindowLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c8/WindowLabActivity.kt)（`mountBall` / `handleBallTouch` 拖动跟手 / `removeBall`）、[c8_window_lab.xml](lab/app/src/main/res/layout/c8_window_lab.xml)
 - **先赌三件事再动手**：
   1. 悬浮球的 `parent` 会打印出谁？（普通 ViewGroup？DecorView？还是别的什么？）
   2. 拖动跟手时，光改 `params.x/y` 内存值球会动吗？必须调用哪个 API 才是"重新求裁"？
@@ -61,4 +61,78 @@ Window 持有 View 的方式**不是普通 ViewGroup 父子关系**：`addView` 
   1. 点「① 挂载悬浮球」→ 读状态栏 `parent` 打印与 `params: x/y/type`；
   2. 完成 TODO 后用手指拖球 → 观察状态栏"第 N 次裁决请求"与 `adb logcat -s WindowLab` 每帧 x/y；
   3. 点「② 移除」再点「③ 重复移除」→ 对照你赌的异常类型与真实异常原文。
-- **实验状态**：⏳ 待实机验证（TODO 拖动跟手由用户实现）
+- **实验状态**：✅ 已实机验证（2026-12-17，TODO 拖动跟手由用户实现——第一版把"位移差"当"新位置"填、且把 down 快照逐帧重置导致两种 delta 模式打架，球瞬移左上角，已逐行拆解修正）
+
+挂载瞬间的铁证三连（实机 `WindowLab` 日志）：
+
+```text
+D/WindowLab: parent=android.view.ViewRootImpl        ← 伪父容器现身：不是 DecorView，也不是任何 ViewGroup
+D/WindowLab: 是 DecorView 的子 View 吗？false         ← 球是 DecorView 的兄弟窗口，不在布局树里
+D/WindowLab: params: x=262 y=630 type=2              ← dp(100)/dp(240) × 2.625 密度，与推演表分毫不差
+```
+
+WMS 侧同屏对账（`dumpsys window windows`）：`Window #7 Window{... u0 E41悬浮球}` 挂着自己的 `Surface ... HAS_DRAWN`——**画师进程和法官台账各执一份记录**，三权分立看得见摸得着。
+
+下面看拖动结束的实机抓拍——蓝球已被拖到轨道右下方，状态栏记录整次拖动发起了 **42 次 `updateViewLayout` 裁决请求**（`x=262→634`、`y=630→1061` 逐帧递增，每帧一次跨进程求裁）：
+
+![E41 实机：悬浮球拖动跟手后停在右下方，状态栏显示抬起时共发起 42 次 updateViewLayout 裁决请求，params 从 (262,630) 递增至 (634,1061)](img/e41a-悬浮球跟手42次裁决.png)
+
+从上图可以确认"位置 vs 路程"的分工：`params` 列是球的**新位置**（快照 + 位移差），`delta` 列是手指**本帧路程**——delta 模式的绝对快照式一整次拖动共用一个 `downRaw` 参照物。
+
+再看③重复移除爆出的真实异常原文——`IllegalArgumentException` 而非 NPE，且消息里带着 View 的"指纹串"：
+
+![E41 实机：球移除后点③重复移除，状态栏爆出 java.lang.IllegalArgumentException: View=android.widget.TextView{4928998 V.ED..... ......I. 0,0-252,252} not attached to window manager](img/e41b-重复移除异常原文.png)
+
+异常消息逐段拆解（`WindowManagerGlobal.findViewLocked` 找不到这个 View 时抛出）：
+
+| 片段 | 含义 |
+| --- | --- |
+| `TextView{4928998 ...}` | 实例哈希指纹——你实机那颗球是 `fff0a77`，自动化复现这颗是 `4928998`，同一颗球两次人生（回指 E32 的 RemoteViews 指纹对比法） |
+| `0,0-252,252` | 球在**自己窗口内**的 bounds：252px = 96dp × 2.625 密度，又一条与推演对账的实锤 |
+| `not attached to window manager` | 它的 `ViewRootImpl` 已从 `WindowManagerGlobal` 三表摘除——移除时三表一起清，再移一次就找不到 |
+
+### 认知误区沉淀：三种"状态栏"与"伪父容器"名字辨析（E41 批改）
+
+用户第一版预测把三个角色混在一起了（"系统状态栏应该是 DecorView 或者 ViewGroupImpl，App 里的状态栏应该是 ViewGroup"），实机对账后澄清：
+
+| 名称 | 是什么 | parent 是谁 |
+| --- | --- | --- |
+| **系统状态栏** | SystemUI 进程的**独立窗口**（`TYPE_STATUS_BAR=2000`，最高层级之一） | 它压根没有 DecorView，也不在你的布局树里——第 8 章后文 Window 类型表的主角 |
+| 实验页的"状态栏"（`tvWindowStatus`） | 普通布局树里的 TextView | `LinearLayout`（普通 ViewGroup 父子） |
+| **悬浮球**（窗口根 View） | 一个窗口的 View 树根 | **`ViewRootImpl`**——实现 `ViewParent` 接口但**不是 View**，故称"伪父容器" |
+
+顺手沉淀两个自动化观察：① 窗口 `frame=[262,693][514,945]` 比 `params y=630` 多出的 **63px 是系统状态栏 inset**——`x/y` 是相对窗口区域的逻辑值，`dumpsys` 的 frame 才是屏幕绝对值；② `uiautomator dump` **看不到悬浮球**（只 dump 活动窗口）——再次印证"进程/窗口边界就是认知边界"（E32 同款教训）。
+
+---
+
+## 2. Window 类型与权限：层级表与三道门禁（书 8.2）
+
+`addView` 能否进门，不是单一检查，而是 WMS 手里的**三道门禁**依次过闸：
+
+| 门禁 | 检查什么 | 不过的后果 |
+| --- | --- | --- |
+| ① type 合法性 | 窗口类型是否存在于层级表（应用窗口 1~99 / 子窗口 1000~1999 / 系统窗口 2000+） | 直接拒绝 |
+| ② token 对账 | `params.token` 是否是 WMS 台账上的有效凭证（Activity 的 app token / 窗口 token） | `BadTokenException: token null is not valid...` |
+| ③ 权限裁决 | 该 type 需要的权限（如系统窗口需 `INTERNAL_SYSTEM_WINDOW`，仅系统 uid 持有） | `BadTokenException: permission denied for window type 2000` |
+
+**z 序由 type 的层级表决定**：`TYPE_APPLICATION(2)` < `TYPE_STATUS_BAR(2000)` < 弹窗类等——悬浮窗能盖普通应用、状态栏永远压顶，全是查这张表，app 自己说了不算。
+
+### E42 · 挑战系统级窗口：`TYPE_STATUS_BAR(2000)` 被拒现场（实验台第 2 节）
+
+- **实验代码**：[WindowLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c8/WindowLabActivity.kt)（`challengeStatusBarMount`）
+- **实验设计**：同一颗球、同一个 token，只把 `type` 从 `TYPE_APPLICATION(2)` 升级到 `TYPE_STATUS_BAR(2000)`——单变量挑战，赌"放行霸屏"还是"拒之门外"。
+- **实验状态**：✅ 已实机验证（2026-12-17）：**拒绝**（用户赌对）。异常原文：
+
+```text
+E/WindowLab: android.view.WindowManager$BadTokenException:
+    Unable to add window android.view.ViewRootImpl$W@d6e777b -- permission denied for window type 2000
+```
+
+实机抓拍——红球从未出现在屏幕上（`addView` 在跨进程握手阶段就被弹回，根本没有机会走进帧循环）：
+
+![E42 实机：点④挑战 TYPE_STATUS_BAR 后状态栏显示「挑战被拒 ✅ 异常类型 android.view.WindowManager$BadTokenException 原文 Unable to add window -- permission denied for window type 2000」，红球未出现](img/e42a-挑战2000被拒.png)
+
+- **异常消息逐段拆解**：
+  - **`BadTokenException` 却不是 token 的错**：token 全程合法（E41 刚用它成功挂过球）——它其实是"**门禁失败家族**"的总异常名，②token 失败和③权限失败都抛它，靠 message 区分。面试只答"token 错"会丢分；
+  - **`ViewRootImpl$W@d6e777b`**：报错对象是 `ViewRootImpl` 的内部类 `W` 实例——这就是**回程通道 `IWindow` 的 Binder 桩**！全景图里"WMS→app 的回调"通道，实体就是它；
+  - **`permission denied for window type 2000`**：第③道门禁——`TYPE_STATUS_BAR` 需要 `INTERNAL_SYSTEM_WINDOW` 权限，只有系统 uid（1000）持有，三方应用（本例 uid=10206）在 `addWindow` 阶段直接被弹回。

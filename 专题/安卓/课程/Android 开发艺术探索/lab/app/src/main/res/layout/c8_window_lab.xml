@@ -71,6 +71,13 @@
             android:layout_marginTop="8dp"
             android:text="③ 重复移除（正反例 · 先预测异常）" />
 
+        <Button
+            android:id="@+id/btn_challenge_status_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="④ 挑战系统级窗口（TYPE_STATUS_BAR=2000）" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
