@@ -130,6 +130,10 @@
             android:name=".c7.AnimationLabActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c7.InfiniteLeakActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".c5.MyAppWidgetProvider"
             android:exported="true">

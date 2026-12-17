@@ -7,6 +7,7 @@ import android.animation.ArgbEvaluator
 import android.animation.ObjectAnimator
 import android.animation.TypeEvaluator
 import android.animation.ValueAnimator
+import android.content.Intent
 import android.graphics.Point
 import android.graphics.drawable.AnimationDrawable
 import android.os.Bundle
@@ -50,6 +51,12 @@ class AnimationLabActivity : LifecycleLogActivity() {
     setupE37PropertyAnimators()
     setupE38Interpolators()
     setupE39Evaluator()
+    setupE40LeakLab()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    refreshLeakSummary(prefix = "返回实验台")
   }
 
   private fun setupE36TweenAndFrame() {
@@ -279,6 +286,61 @@ class AnimationLabActivity : LifecycleLogActivity() {
       }
       trackAndStart(anim)
     }
+  }
+
+  /** E40：打开无限循环动画子页，退出后通过 GC + WeakReference 检验 Activity 是否内存泄漏。 */
+  private fun setupE40LeakLab() {
+    binding.btnOpenLeakSub.setOnClickListener {
+      startActivity(Intent(this, InfiniteLeakActivity::class.java))
+    }
+
+    binding.btnCheckLeakGc.setOnClickListener {
+      binding.tvLeakStatus.text = "正在请求 ART GC 回收不可达对象..."
+      Runtime.getRuntime().gc()
+      System.runFinalization()
+      binding.root.postDelayed({
+        Runtime.getRuntime().gc()
+        System.runFinalization()
+        binding.root.postDelayed({
+          refreshLeakSummary(prefix = "GC 检测完毕")
+        }, 120)
+      }, 120)
+    }
+
+    binding.btnCleanGhosts.setOnClickListener {
+      val cleaned = InfiniteLeakActivity.forceCleanAllGhostAnimators()
+      Runtime.getRuntime().gc()
+      System.runFinalization()
+      binding.root.postDelayed({
+        InfiniteLeakActivity.trackedInstances.removeAll { it.get() == null }
+        refreshLeakSummary(prefix = "已强制停掉 $cleaned 个幽灵动画并 GC")
+      }, 150)
+    }
+  }
+
+  private fun refreshLeakSummary(prefix: String) {
+    val totalTracked = InfiniteLeakActivity.trackedInstances.size
+    if (totalTracked == 0) {
+      binding.tvLeakStatus.text = "尚未打开子页 | 已销毁未回收实例=0 | 后台幽灵空转帧=0"
+      return
+    }
+    var leakedCount = 0
+    var reclaimedCount = 0
+    InfiniteLeakActivity.trackedInstances.forEach { ref ->
+      val act = ref.get()
+      if (act == null) {
+        reclaimedCount++
+      } else if (act.isDestroyed || act.isFinishing) {
+        leakedCount++
+      }
+    }
+    val badge = if (leakedCount > 0) "⚠️ 存在泄漏!" else "✅ 无泄漏"
+    binding.tvLeakStatus.text =
+      "$prefix ($badge) | 已回收=$reclaimedCount, 销毁未回收(泄漏)=$leakedCount | 幽灵空转帧=${InfiniteLeakActivity.ghostFrameTicks}"
+    Log.d(
+      InfiniteLeakActivity.LEAK_TAG,
+      "$prefix -> 已回收=$reclaimedCount, 泄漏存活=$leakedCount, 幽灵空转帧=${InfiniteLeakActivity.ghostFrameTicks}"
+    )
   }
 
   private fun trackAndStart(animator: Animator) {

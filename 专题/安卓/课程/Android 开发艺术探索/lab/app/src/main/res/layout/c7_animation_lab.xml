@@ -428,6 +428,65 @@
             android:layout_marginTop="6dp"
             android:text="自定义估值器：斜飞 + 变色" />
 
+        <!-- E40：无限循环动画内存泄漏复现与修复 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="E40 · 无限循环动画内存泄漏现场与修复（书 7.4）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="进入子页分别测试【模式①不清理(泄漏)】与【模式②你的 TODO 修复】，退出后点【触发 GC 检查泄漏】对比存活实例数："
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_open_leak_sub"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="打开无限动画子页"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_check_leak_gc"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="触发 GC 检查泄漏"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_clean_ghosts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="清场复位"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_leak_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="16dp"
+            android:background="#F3F4F6"
+            android:padding="8dp"
+            android:text="尚未打开子页 | 已销毁未回收实例=0 | 后台幽灵空转帧=0"
+            android:textSize="12sp" />
+
     </LinearLayout>
 
 </ScrollView>

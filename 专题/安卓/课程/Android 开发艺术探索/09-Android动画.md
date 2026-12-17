@@ -172,4 +172,87 @@ D/EvalLab: t=900ms fraction=1.00 point=Point(1017, 226) color=#E8B04B   (x/y ≈
 
 ---
 
-## 4. 属性动画源码主干与生产避坑清单（待推进）
+## 4. 属性动画 AOSP 源码主干与生产避坑清单（书 7.3.7 & 7.4）
+
+### 认知误区澄清：单线程 `Looper` 怎么"同时"跑 50 个动画？必须靠 `AnimatorSet` 吗？
+
+- **常见直觉误区**：主线程 `Handler / MessageQueue` 是单线程串行队列，没法并发跑 50 个动画；想要 50 个动画同时动，必须把它们塞进 `AnimatorSet`。
+- **底层真相**：
+  1. **UI 动画的"同时运行"不是开 50 个线程**，而是在**同一个 `16.6ms` 的 VSync 帧**里，用**同一个帧时间戳 `frameTime`** 把 50 个动画的新属性值一口气算完改完，随后由渲染管线一次性绘制上屏——人眼看到的就是 50 个 View 齐刷刷同帧变化。
+  2. **不用 `AnimatorSet` 也能同帧并发**：直接连写 50 行 `anim.start()`，它们都会注册进主线程唯一的 **`AnimationHandler`** 列表中；`AnimatorSet.playTogether()` 只是一个编排器（帮你管理先后依赖并统一调用子动画的 `start()`），真正实现多动画同帧调度的幕后总管是 `AnimationHandler`。
+
+对比一下"每个动画各自 `postDelayed(16ms)`"与"AOSP `AnimationHandler` 单帧多路复用"的架构差异：
+
+![09 AnimationHandler 帧多路复用：反例各自 postDelayed(16ms) 造成 50 条消息拥堵、时间戳错位且无同步屏障易被 40ms 普通消息卡死；正解通过 ThreadLocal 单例 AnimationHandler 汇聚所有活跃动画，每帧仅借 Choreographer 回调 1 次并以同一时间戳 t=1016ms 循环驱动全部动画后统一重绘](img/09-AnimationHandler帧多路复用.svg)
+
+从上图可以看出，AOSP 用一个线程级总管一次性解决了**消息风暴**、**多动画相位撕裂**和**VSync 同步屏障优先调度**三大难题。
+
+### AOSP 源码主干抓大放小（基于 `android-36` 真实源码）
+
+追踪 `ObjectAnimator.start()` 到属性刷新的四步核心链路：
+
+```text
+1. ValueAnimator.start(playBackwards)                  [ValueAnimator.java:1117]
+   ├─ 校验 Looper.myLooper() != null（无 Looper 的子线程调 start 直接抛 AndroidRuntimeException！）
+   └─ addAnimationCallback(0)
+        └─ AnimationHandler.getInstance()              [AnimationHandler.java:117, ThreadLocal 单例]
+             └─ addAnimationFrameCallback(this)        [AnimationHandler.java:312]
+                  ├─ 若 mAnimationCallbacks 为空，才向 Choreographer 注册 1 次 mFrameCallback
+                  └─ mAnimationCallbacks.add(this)     ← 把当前 Animator 登记进总管列表
+
+2. 硬件 VSync 到来 → Choreographer 唤醒 mFrameCallback.doFrame(frameTimeNanos)
+   └─ AnimationHandler.doAnimationFrame(frameTime)     [AnimationHandler.java:395]
+        ├─ 遍历 mAnimationCallbacks，对每个动画调用 callback.doAnimationFrame(frameTime)
+        └─ 若 mAnimationCallbacks.size() > 0，继续注册下一帧 VSync（列表空了自动停表省电！）
+
+3. ValueAnimator.doAnimationFrame(frameTime)           [ValueAnimator.java:1532]
+   └─ animateBasedOnTime(currentTime)                  [ValueAnimator.java:1404]
+        ├─ 计算线性时间进度 fraction = (currentTime - mStartTime) / scaledDuration
+        └─ animateValue(currentIterationFraction)
+             ├─ fraction = mInterpolator.getInterpolation(fraction)   ← 插值器扭节奏
+             ├─ PropertyValuesHolder.calculateValue(fraction)         ← 估值器算新值
+             └─ 回调所有 mUpdateListeners
+
+4. ObjectAnimator.animateValue(fraction)               [ObjectAnimator.java:972]
+   ├─ super.animateValue(fraction)                     ← 先走上面第 3 步算好新值
+   └─ PropertyValuesHolder.setAnimatedValue(target)    ← 把新值写进 target 属性
+```
+
+**工业级源码比我们的 Mini 伪代码多防了哪 4 个坑？**
+1. **遍历中安全删除（防 `ConcurrentModificationException`）**：动画在 `onAnimationEnd` 里可能立刻 `cancel` 或启动新动画，所以 `AnimationHandler.removeCallback()`（`:351`）并不直接 `ArrayList.remove`，而是先 `mAnimationCallbacks.set(id, null)` 标脏（`mListDirty = true`），等整帧循环跑完再统一调用 `cleanUpList()` 倒序清理。
+2. **`int` / `float` 的 JNI 快车道（绕过 Java 反射装箱开销）**：`PropertyValuesHolder.java:1276, 1423` 对返回 `void`、单参为 `int` 或 `float` 的 setter（如 `setTranslationX(float)`），启动时通过 `nGetFloatMethod` 拿到 Native 层 `jmethodID`，每帧直接走 JNI `nCallFloatMethod`（`:1387`），避免了每帧 `Float.valueOf()` 装箱与 Java 反射安全检查！
+3. **首帧重绘卡顿补偿（`CALLBACK_COMMIT`）**：若启动动画那一帧刚好撞上沉重的布局测量（耗时 40ms），`AnimationHandler`（`:326, :406`）会在该帧 `traversal` 绘制提交后修正 `mStartTime`，防止动画第一帧刚露面就突兀跳掉一大截。
+4. **开发者选项全局时长缩放（`sDurationScale`）**：`ValueAnimator.java:96, 696` 会乘以系统动画缩放系数；当用户在系统设置中"关闭动画（`0x`）"时，动画单帧直跳终点并正常回调 `onAnimationEnd`，保证依赖动画结束回调的业务流程不会卡死。
+
+---
+
+### 头号杀手：无限循环属性动画的六环强引用泄漏链
+
+顺着上面的 `AnimationHandler` 源码往回看，当启动 `repeatCount = ValueAnimator.INFINITE` 的属性动画却在退出 `Activity` 时忘了 `cancel()`，一条**无任何弱引用缓冲的六环强引用锁链**就形成了：
+
+![09 无限循环动画内存泄漏引用链：主线程 Thread → ThreadLocal sAnimatorHandler → AnimationHandler.mAnimationCallbacks → 永不结束的 ObjectAnimator → mTarget(ObjectAnimator.java:74 强引用)/mUpdateListeners → View.mContext → 已销毁的 Activity；唯有在 onDestroy 调用 animator.cancel() 才能从第 3 环与第 4 环之间一刀斩断](img/09-无限循环动画内存泄漏引用链.svg)
+
+> **源码实证（`ObjectAnimator.java:74`）**：早期部分 Android 版本曾尝试把 `mTarget` 设为 `WeakReference`，但那会导致 `ObjectAnimator.ofInt(new ViewWrapper(btn), ...)` 这类无外部变量持有的包装对象在半途被 GC 回收、动画突然暴毙；因此在当前 AOSP（`android-36`）中，**`private Object mTarget;` 是实打实的强引用**！哪怕一行 `UpdateListener` 都不写，只要 `ObjectAnimator` 绑了 `View` 且无限循环未 `cancel()`，`View.mContext` 就会把整个已销毁的 `Activity`、整棵 `DecorView` 视图树永久钉死在内存里，同时后台每 `16.6ms` 持续空转消耗 CPU 与电量。
+
+---
+
+### 生产实践与面试高频避坑清单（书 7.4 全景提炼）
+
+| 避坑项 | 踩坑现象与根因 | 生产标准解法 |
+| --- | --- | --- |
+| **1. 无限循环属性动画泄漏** | `repeatCount = INFINITE` 的动画常驻 `AnimationHandler.mAnimationCallbacks`，强引用链锁死 `View` 与 `Activity`，且后台每帧持续空转 | 在 `Activity.onDestroy()` 或自定义 `View.onDetachedFromWindow()` 中**必须调用 `animator.cancel()`** |
+| **2. 帧动画 OOM** | `AnimationDrawable` 一次性加载多张高分辨率大图，帧数一多直接撑爆堆内存触发 `OutOfMemoryError` | 帧数多/尺寸大时改用属性动画、Lottie/PAG 或 SurfaceView 逐帧解码复用 `inBitmap`，严禁几十张大图塞 `<animation-list>` |
+| **3. View 动画状态残留** | 对 View 播完补间动画（尤其 `fillAfter = true` 或循环动画）后调用 `view.setVisibility(GONE)` 失效，或移除 View 时画面残影锁死 | 隐藏或移除 View 前先调用 **`view.clearAnimation()`** 清除父容器记录的 `Transformation` |
+| **4. 动画坐标不要硬编码 `px`** | 代码里写死 `300f`（px）在不同 `density` 手机上位移天差地别 | 统一使用 `dp` 换算：`TypedValue.applyDimension(COMPLEX_UNIT_DIP, dp, resources.displayMetrics)` |
+| **5. 复杂动画开启硬件加速离屏缓存** | 动画每帧触发复杂自定义 View 重绘（`onDraw`）导致掉帧卡顿 | 动画期间临时开启 `view.setLayerType(LAYER_TYPE_HARDWARE, null)`（或 `ViewPropertyAnimator.withLayer()`），把 View 缓存为 GPU 纹理，**动画结束后务必切回 `LAYER_TYPE_NONE`** 释放显存 |
+
+---
+
+### E40 · 无限循环动画内存泄漏现场与 `TODO()` 修复（实验台第 4 节）
+
+- **实验代码**：[InfiniteLeakActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/InfiniteLeakActivity.kt)、[c7_infinite_leak.xml](lab/app/src/main/res/layout/c7_infinite_leak.xml)、[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)（`setupE40LeakLab`）
+- **验证步骤**：
+  1. **先亲眼复现泄漏现场**：点击实验台底部的「打开无限动画子页」→ 点**「① 启动无限动画（不清理 · 复现泄漏坑）」**→ 点「退出当前子页」。此时观察 `adb logcat -s LeakLab`（`destroyed=true` 的实例仍在每 0.5 秒疯狂刷帧！），再点父页面的**「触发 GC 检查泄漏」**，状态栏出现 `⚠️ 存在泄漏! 销毁未回收(泄漏)=1` 且幽灵空转帧持续飙升。
+  2. **清场并完成 `TODO()` 修复**：点父页面「清场复位」，然后打开 [InfiniteLeakActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/InfiniteLeakActivity.kt#L117-L133)，实现 `releaseManagedAnimations()` 中的 `TODO()`（取消属性动画 + 清除 View 动画）。
+  3. **验证修复闭环**：重装后进入子页点**「② 启动无限动画（走你的 onDestroy 修复 TODO）」**→ 退出子页 → 点「触发 GC 检查泄漏」，确认后台幽灵刷帧归零且 `销毁未回收(泄漏)=0（✅ 无泄漏）`。
+- **实验状态**：待实机验证

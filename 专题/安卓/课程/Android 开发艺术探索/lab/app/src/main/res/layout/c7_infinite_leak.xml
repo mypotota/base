@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tv_leak_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="E40 子页 · 无限循环动画泄漏实验"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="先试按钮①启动后退出子页，观察 logcat(LeakLab) 后台幽灵刷帧与父页 GC 泄漏报警；再完成 InfiniteLeakActivity 中的 TODO()，用按钮②验证彻底回收。"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="130dp"
+        android:layout_marginTop="16dp"
+        android:background="#F3F4F6"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <!-- 属性动画目标：无限旋转方块 -->
+        <View
+            android:id="@+id/view_leak_radar"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="#4A6FA5" />
+
+        <!-- View 补间动画目标：无限呼吸闪烁标签 -->
+        <TextView
+            android:id="@+id/tv_leak_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:background="#D35400"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="View动画闪烁中"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_leak_live"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="#EEF2F7"
+        android:padding="10dp"
+        android:text="待启动动画..."
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/btn_start_unmanaged"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="① 启动无限动画（不清理 · 复现泄漏坑）" />
+
+    <Button
+        android:id="@+id/btn_start_managed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="② 启动无限动画（走你的 onDestroy 修复 TODO）" />
+
+    <Button
+        android:id="@+id/btn_finish_page"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="退出当前子页（finish 触发 onDestroy）" />
+
+</LinearLayout>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="430" viewBox="0 0 760 430">
+  <rect width="760" height="430" fill="#FBFAF7"/>
+  <text x="380" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#2C3E50" font-family="PingFang SC, sans-serif">单线程如何同时驱动 50 个动画？各自 postDelayed vs AnimationHandler 总管</text>
+
+  <!-- 上半部分：反例（各自 Handler.postDelayed） -->
+  <rect x="20" y="46" width="720" height="146" rx="10" fill="#FDF2F2" stroke="#E6B0AA" stroke-width="1.5"/>
+  <text x="36" y="70" font-size="13" font-weight="bold" fill="#C0392B" font-family="PingFang SC, sans-serif">❌ 直觉方案（反例）：50 个 Animator 各自 handler.postDelayed(16ms)</text>
+
+  <rect x="36" y="86" width="110" height="36" rx="6" fill="#E74C3C"/>
+  <text x="91" y="109" text-anchor="middle" font-size="11" fill="#fff" font-family="PingFang SC, sans-serif">Anim #1 (+16ms)</text>
+  <rect x="36" y="128" width="110" height="36" rx="6" fill="#E74C3C"/>
+  <text x="91" y="151" text-anchor="middle" font-size="11" fill="#fff" font-family="PingFang SC, sans-serif">Anim #2..#50</text>
+
+  <line x1="146" y1="104" x2="188" y2="120" stroke="#C0392B" stroke-width="1.8"/>
+  <line x1="146" y1="146" x2="188" y2="130" stroke="#C0392B" stroke-width="1.8"/>
+  <polygon points="192,125 183,119 183,131" fill="#C0392B"/>
+
+  <!-- MessageQueue 拥堵示意 -->
+  <rect x="196" y="88" width="320" height="76" rx="6" fill="#FFF" stroke="#D98880"/>
+  <text x="208" y="107" font-size="11" font-weight="bold" fill="#922B21" font-family="PingFang SC, sans-serif">主线程 MessageQueue（无同步屏障保护）：</text>
+  <rect x="208" y="116" width="96" height="36" rx="4" fill="#7F8C8D"/>
+  <text x="256" y="138" text-anchor="middle" font-size="10" fill="#fff" font-family="PingFang SC, sans-serif">普通耗时消息 40ms</text>
+  <rect x="310" y="116" width="62" height="36" rx="4" fill="#F1948A"/>
+  <text x="341" y="138" text-anchor="middle" font-size="10" fill="#78281F" font-family="sans-serif">A#1 t=3ms</text>
+  <rect x="378" y="116" width="62" height="36" rx="4" fill="#F1948A"/>
+  <text x="409" y="138" text-anchor="middle" font-size="10" fill="#78281F" font-family="sans-serif">A#2 t=9ms</text>
+  <rect x="446" y="116" width="58" height="36" rx="4" fill="#F1948A"/>
+  <text x="475" y="138" text-anchor="middle" font-size="10" fill="#78281F" font-family="sans-serif">...×50条</text>
+
+  <text x="530" y="112" font-size="11" fill="#922B21" font-family="PingFang SC, sans-serif">① 50 条消息塞爆队列，时间戳各不相同</text>
+  <text x="530" y="132" font-size="11" fill="#922B21" font-family="PingFang SC, sans-serif">② 同一帧里有的 View 动了、有的没动</text>
+  <text x="530" y="152" font-size="11" fill="#922B21" font-family="PingFang SC, sans-serif">③ 被前面 40ms 普通消息堵死 → 掉帧卡顿</text>
+
+  <!-- 下半部分：正解（AOSP AnimationHandler 单帧多路复用） -->
+  <rect x="20" y="208" width="720" height="204" rx="10" fill="#EEF6F2" stroke="#A3C9B8" stroke-width="1.5"/>
+  <text x="36" y="232" font-size="13" font-weight="bold" fill="#1E6B4B" font-family="PingFang SC, sans-serif">✅ AOSP 真实源码：ThreadLocal&lt;AnimationHandler&gt; 单 Choreographer 回调多路复用</text>
+
+  <!-- Choreographer VSync -->
+  <rect x="36" y="256" width="144" height="84" rx="8" fill="#4A6FA5"/>
+  <text x="108" y="282" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff" font-family="PingFang SC, sans-serif">Choreographer</text>
+  <text x="108" y="302" text-anchor="middle" font-size="11" fill="#E6EEF8" font-family="PingFang SC, sans-serif">硬件 VSync 到来</text>
+  <text x="108" y="320" text-anchor="middle" font-size="10" fill="#F9E79F" font-family="PingFang SC, sans-serif">同步屏障 + 异步消息特权</text>
+
+  <line x1="180" y1="298" x2="226" y2="298" stroke="#2C3E50" stroke-width="2"/>
+  <polygon points="230,298 221,293 221,303" fill="#2C3E50"/>
+  <text x="205" y="286" text-anchor="middle" font-size="10" fill="#1E6B4B" font-weight="bold" font-family="sans-serif">仅 1 次回调</text>
+  <text x="205" y="314" text-anchor="middle" font-size="10" fill="#555" font-family="sans-serif">t=1016ms</text>
+
+  <!-- AnimationHandler -->
+  <rect x="232" y="246" width="276" height="106" rx="8" fill="#FFF" stroke="#5B8A72" stroke-width="2"/>
+  <text x="370" y="268" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E6B4B" font-family="PingFang SC, sans-serif">AnimationHandler（每线程唯一单例）</text>
+  <text x="370" y="286" text-anchor="middle" font-size="11" fill="#555" font-family="sans-serif">mAnimationCallbacks: [Anim#1, Anim#2, ..., Anim#50]</text>
+  <rect x="248" y="296" width="244" height="44" rx="5" fill="#EAF5EE"/>
+  <text x="370" y="314" text-anchor="middle" font-size="11" fill="#1E6B4B" font-family="monospace">for (cb : mAnimationCallbacks)</text>
+  <text x="370" y="331" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E6B4B" font-family="monospace">  cb.doAnimationFrame(1016ms)</text>
+
+  <line x1="508" y1="298" x2="554" y2="298" stroke="#2C3E50" stroke-width="2"/>
+  <polygon points="558,298 549,293 549,303" fill="#2C3E50"/>
+  <text x="533" y="286" text-anchor="middle" font-size="10" fill="#555" font-family="PingFang SC, sans-serif">算完属性后</text>
+
+  <!-- Traversal Draw -->
+  <rect x="560" y="256" width="164" height="84" rx="8" fill="#B8860B"/>
+  <text x="642" y="282" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff" font-family="PingFang SC, sans-serif">同帧统一重绘上屏</text>
+  <text x="642" y="302" text-anchor="middle" font-size="11" fill="#FFF7DF" font-family="PingFang SC, sans-serif">CALLBACK_TRAVERSAL</text>
+  <text x="642" y="320" text-anchor="middle" font-size="10" fill="#FBEAC0" font-family="PingFang SC, sans-serif">50 个 View 齐刷刷同帧变化</text>
+
+  <text x="36" y="378" font-size="11.5" fill="#2C3E50" font-family="PingFang SC, sans-serif">• 核心认知纠正：UI 动画的「并发」不是开 50 个线程，而是在【同一个 16.6ms VSync 帧】内用同一个时间戳算完所有动画并一次上屏！</text>
+  <text x="36" y="398" font-size="11.5" fill="#2C3E50" font-family="PingFang SC, sans-serif">• 即使不用 AnimatorSet、连调 50 次 anim.start()，它们也会自动汇聚进同一个 AnimationHandler 列表，天然同帧同步。</text>
+</svg>
