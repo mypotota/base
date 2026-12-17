@@ -25,9 +25,16 @@
             android:name=".c1.ActivityA"
             android:exported="false" />
 
+        <!-- E45：ActivityB 支持隐式启动。实测 API 36：exported=false 时连【应用内】隐式启动都被
+             AMS 拒绝（START_INTENT_NOT_RESOLVED，-91）——隐式启动的新门禁要求 exported=true -->
         <activity
             android:name=".c1.ActivityB"
-            android:exported="false" />
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.zhao.artexplore.action.OPEN_B" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".c1.ActivityC"

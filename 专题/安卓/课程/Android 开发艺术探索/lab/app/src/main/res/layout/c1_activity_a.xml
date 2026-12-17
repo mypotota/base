@@ -40,6 +40,12 @@
         android:layout_height="wrap_content"
         android:text="跳转到 C（透明主题）" />
 
+    <Button
+        android:id="@+id/btn_go_b_implicit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="E45 · 隐式跳转 B（不带 component，比对指纹）" />
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -1,6 +1,7 @@
 package com.zhao.artexplore.c1
 
 import android.os.Bundle
+import android.util.Log
 import com.zhao.artexplore.databinding.C1ActivityBBinding
 
 /**
@@ -17,5 +18,12 @@ class ActivityB : LifecycleLogActivity() {
     setContentView(binding.root)
 
     binding.btnBack.setOnClickListener { finish() }
+
+    // E45：打印收到的 Intent 指纹——对比 A 发出的原件，看谁动了它
+    Log.d(
+      "IntentLab",
+      "B 收到: action=${intent.action} component=${intent.component} " +
+        "token=${intent.getStringExtra("token")}"
+    )
   }
 }

@@ -2,6 +2,7 @@ package com.zhao.artexplore.c1
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import com.zhao.artexplore.databinding.C1ActivityABinding
 
 /**
@@ -26,6 +27,16 @@ class ActivityA : LifecycleLogActivity() {
     }
     binding.btnGoB.setOnClickListener { startActivity(Intent(this, ActivityB::class.java)) }
     binding.btnGoC.setOnClickListener { startActivity(Intent(this, ActivityC::class.java)) }
+
+    // E45：隐式启动——不指定 component，只报 action，解析权交给 AMS
+    binding.btnGoBImplicit.setOnClickListener {
+      val intent = Intent("com.zhao.artexplore.action.OPEN_B").apply {
+        addCategory(Intent.CATEGORY_DEFAULT)
+        putExtra("token", "A-runtime")
+      }
+      Log.d("IntentLab", "A 发出: action=${intent.action} component=${intent.component} token=${intent.getStringExtra("token")}")
+      startActivity(intent)
+    }
   }
 
   /** 转屏 / 进程回收前系统会回调这里让我们保存瞬时状态。默认实现只保存 View 自己的状态（如 EditText 文本）。 */
