@@ -118,14 +118,17 @@ class WindowLabActivity : LifecycleLogActivity() {
       }
 
       MotionEvent.ACTION_MOVE -> {
-        ball?.apply {
+        ball?.let {
           val rawX = event.rawX
           val rawY = event.rawY
           val deltaX = rawX - downRawX
           val deltaY = rawY - downRawY
-          val newX = downParamX + deltaX
-          val newY = downParamY + deltaY
-          (window.windowManager as WindowManager).updateViewLayout()
+          ballParams?.x = deltaX.toInt()
+          ballParams?.y = deltaY.toInt()
+          (window.windowManager as WindowManager).updateViewLayout(it,ballParams)
+          updateStatus("移动 raw=(${event.rawX.toInt()}, ${event.rawY.toInt()}) params=($downParamX, $downParamY) delta=($deltaX, $deltaY)")
+          downRawX = rawX
+          downRawY = rawY
         }
         // ════════════════════════ TODO() 位置留白 ════════════════════════
         // 【输入/上下文】
@@ -176,6 +179,7 @@ class WindowLabActivity : LifecycleLogActivity() {
 
   private fun updateStatus(text: String) {
     binding.tvWindowStatus.text = text
+    Log.i(TAG, "updateStatus: $text")
   }
 
   private fun dp(v: Int): Int =
