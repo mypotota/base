@@ -307,13 +307,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="橙点从左飞到右；adb logcat -s InterpLab 可看 (t, fraction) 轨迹；Overshoot 会冲过终点再弹回。"
+            android:text="橙点沿轨道飞向右侧的深色终点线；Overshoot 会越过终点线再弹回。logcat 过滤 InterpLab 可看每 100ms 的 (t, fraction)。"
             android:textSize="12sp" />
 
+        <!-- 右侧留白 88dp：给 Overshoot 的 19% 越界行程留出可见空间 -->
         <FrameLayout
             android:id="@+id/container_interp"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="88dp"
             android:layout_marginTop="8dp"
             android:background="#F3F4F6">
 
@@ -323,6 +326,13 @@
                 android:layout_height="28dp"
                 android:layout_gravity="center_vertical|start"
                 android:background="#E67E22" />
+
+            <!-- 终点线：动画结束时橙点右缘与它对齐 -->
+            <View
+                android:layout_width="3dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:background="#374151" />
         </FrameLayout>
 
         <LinearLayout

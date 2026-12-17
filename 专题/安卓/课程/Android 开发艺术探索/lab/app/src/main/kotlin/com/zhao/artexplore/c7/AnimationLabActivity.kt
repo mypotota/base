@@ -28,6 +28,8 @@ import com.zhao.artexplore.databinding.C7AnimationLabBinding
  * 第 7 章 · Android 动画实验台（随小节逐步扩充）。
  * - E36：View 动画（补间动画影像陷阱）+ 帧动画（AnimationDrawable）
  * - E37：属性动画（translationX 对照 / 修改 Button.width 三组对照 / AnimatorSet 驱动 PieDrawable）
+ * - E38：五种插值器跑同一条 700ms 平移动画（logcat 过滤 InterpLab）
+ * - E39：自定义 TypeEvaluator 斜飞 + ArgbEvaluator 变色（logcat 过滤 EvalLab）
  */
 class AnimationLabActivity : LifecycleLogActivity() {
 
@@ -214,17 +216,30 @@ class AnimationLabActivity : LifecycleLogActivity() {
     configs.forEach { (btn, pair) ->
       val (name, interpolator) = pair
       btn.setOnClickListener {
-        Log.d("InterpLab", "--- $name ---")
+        val playTimes = mutableListOf<Long>()
+        var lastBucket = -1L
         ValueAnimator.ofFloat(0f, 1f).apply {
           duration = 700
           this.interpolator = interpolator
           addUpdateListener { anim ->
             val f = anim.animatedValue as Float
+            // currentPlayTime 是"调用时的墙上时钟"，不是这一帧的 VSync 时间戳，逐帧取值并不整齐，
+            // 所以按 100ms 分桶、每桶打印第一帧，而不是判断 t % 100。
             val t = anim.currentPlayTime
-            if (t % 100 < 17) Log.d("InterpLab", "$name t=${t}ms f=${"%.2f".format(f)}")
+            playTimes += t
+            val bucket = t / 100
+            if (bucket != lastBucket) {
+              lastBucket = bucket
+              Log.d("InterpLab", "$name t=${t}ms f=${"%.2f".format(f)}")
+            }
             val maxShift = (binding.containerInterp.width - binding.dotInterp.width).toFloat()
             binding.dotInterp.translationX = f * maxShift
           }
+          addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+              Log.d("InterpLab", "$name 共 ${playTimes.size} 帧，逐帧 t=$playTimes")
+            }
+          })
           trackAndStart(this)
         }
       }
@@ -236,6 +251,7 @@ class AnimationLabActivity : LifecycleLogActivity() {
     binding.btnEvalRun.setOnClickListener {
       val maxX = (binding.containerEval.width - binding.dotEval.width).toFloat()
       val maxY = (binding.containerEval.height - binding.dotEval.height).toFloat()
+      var lastBucket = -1L
       val anim = ValueAnimator.ofObject(PointEvaluator(), Point(0, 0), Point(maxX.toInt(), maxY.toInt())).apply {
         duration = 900
         interpolator = AccelerateDecelerateInterpolator()
@@ -249,6 +265,15 @@ class AnimationLabActivity : LifecycleLogActivity() {
             0xFFE8B04B.toInt()
           ) as Int
           binding.dotEval.background.setTint(color)
+          val t = va.currentPlayTime
+          val bucket = t / 100
+          if (bucket != lastBucket) {
+            lastBucket = bucket
+            Log.d(
+              "EvalLab",
+              "t=${t}ms fraction=${"%.2f".format(va.animatedFraction)} point=$p color=${"#%06X".format(color and 0xFFFFFF)}"
+            )
+          }
         }
       }
       trackAndStart(anim)
@@ -308,12 +333,11 @@ class AnimationLabActivity : LifecycleLogActivity() {
   /** E39：自定义 TypeEvaluator——把 fraction 换算成屏幕上的一个点。 */
   class PointEvaluator : TypeEvaluator<Point> {
     override fun evaluate(fraction: Float, startValue: Point, endValue: Point): Point {
-      // TODO(human): 线性插值——
-      //  x = startValue.x + fraction * (endValue.x - startValue.x)，y 同理；
-      //  返回 Point(x.toInt(), y.toInt())。共 2~3 行。
+      // 线性插值：x、y 各自按 fraction 在起点与终点之间取值。
+      // fraction 已经过插值器"扭节奏"，估值器只负责"换算"，不需要知道 eased 与否。
       val x = startValue.x + fraction * (endValue.x - startValue.x)
       val y = startValue.y + fraction * (endValue.y - startValue.y)
-      return Point(x.toInt(), y.toInt()) // 占位：未实现则小圆不动
+      return Point(x.toInt(), y.toInt())
     }
   }
 
