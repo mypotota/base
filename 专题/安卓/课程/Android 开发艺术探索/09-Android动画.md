@@ -123,12 +123,53 @@ ValueAnimator.start()
 
 ### E38 · 五种插值器跑同一条 700ms 平移动画（实验台第 3 节）
 
-- **验证步骤**：依次点 5 个按钮，观察小圆点的移动节奏差异；`adb logcat -s InterpLab` 记录每 100ms 的 (t, fraction) 轨迹；Overshoot 会冲过终点再弹回（抓拍）。
-- **实验状态**：待实机验证
+- **实验代码**：[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)（`setupE38Interpolators`）、[c7_animation_lab.xml](lab/app/src/main/res/layout/c7_animation_lab.xml)
+- **验证步骤**：依次点 5 个按钮，观察小圆点的移动节奏差异；`adb logcat -s InterpLab` 按 100ms 分桶记录 `(t, fraction)` 轨迹；`OvershootInterpolator(2.5f)` 会冲过深色终点线再弹回。
+- **实验状态**：✅ 已实机验证（2026-12-17）
+
+下面重点看 `Overshoot` 冲过深色终点线瞬间的抓拍画面——注意橙色方块整体越过了轨道右缘终点线却未被裁剪：
+
+![E38 实机：OvershootInterpolator(2.5f) 运行至约 300~400ms 峰值瞬间，fraction 达 1.18，橙色方块整块越过深色终点线冲入右侧留白区](img/e38-Overshoot越界瞬间.png)
+
+结合实机 `InterpLab` 采样日志拆解曲线全过程：
+
+```text
+D/InterpLab: Overshoot t=0ms   f=0.00
+D/InterpLab: Overshoot t=100ms f=0.63
+D/InterpLab: Overshoot t=200ms f=1.00   ← 仅用 2/7 时间就已撞上终点线！
+D/InterpLab: Overshoot t=300ms f=1.16
+D/InterpLab: Overshoot t=400ms f=1.18   ← 越界峰值（超出全程约 18%~19%）
+D/InterpLab: Overshoot t=500ms f=1.12
+D/InterpLab: Overshoot t=600ms f=1.04
+D/InterpLab: Overshoot t=700ms f=1.00   ← 平滑回弹并停在终点线（全程 40 帧，约 16.6ms/帧）
+```
+
+- **实机踩坑沉淀（为什么只给轨道设 `clipChildren="false"` 还会被切半边？）**：`ViewGroup.clipChildren` 的真实语义是**"我绘制直接子 View 时，是否把子 View 裁剪在它自己的 bounds 内"**。橙点越出的是轨道 `container_interp` 的边界，而负责裁剪 `container_interp` 边界的是它的父容器（外层根 `LinearLayout`）。因此必须**轨道 + 外层根 `LinearLayout` 两级同时设 `android:clipChildren="false"`**，越界部分才能完整露出来。
 
 ### E39 · 自定义 TypeEvaluator（PointEvaluator 斜飞 + ArgbEvaluator 变色）
 
-- **验证步骤**：点「自定义估值器：斜飞 + 变色」，小圆沿对角线飞到右下角、颜色从深蓝渐变到金——`PointEvaluator.evaluate` 由你实现（Learn by Doing）。
-- **实验状态**：待实机验证
+- **实验代码**：[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)（`setupE39Evaluator` + `PointEvaluator`）
+- **验证步骤**：点「自定义估值器：斜飞 + 变色」，小方块沿对角线飞到右下角，同时颜色由深蓝 `#4A6FA5` 渐变至金黄 `#E8B04B`。
+- **实验状态**：✅ 已实机验证（2026-12-17）
 
-## 4. 生产实践与动画避坑清单（待推进）
+观察 `E39` 动画结束时的实机画面——上方 `E38` 橙点回弹对齐深色终点线，下方 `E39` 方块精准抵达容器右下角并完成蓝→金色彩过渡：
+
+![E39 实机：900ms 动画结束时 fraction=1.00，PointEvaluator 输出终点 Point(1017, 226)，ArgbEvaluator 将方块着色为金色 #E8B04B](img/e39-斜飞变色终点.png)
+
+实机 `EvalLab` 日志清楚印证了**「插值器管快慢节奏，估值器管空间轨迹」**的正交分工：
+
+```text
+D/EvalLab: t=0ms   fraction=0.00 point=Point(0, 0)      color=#4A6FA5
+D/EvalLab: t=200ms fraction=0.12 point=Point(118, 26)   color=#6D799E   (x/y ≈ 4.54)
+D/EvalLab: t=400ms fraction=0.41 point=Point(420, 93)   color=#A38E89   (x/y ≈ 4.52)
+D/EvalLab: t=500ms fraction=0.59 point=Point(596, 132)  color=#BB997A   (x/y ≈ 4.52)
+D/EvalLab: t=700ms fraction=0.88 point=Point(898, 199)  color=#DCAA5B   (x/y ≈ 4.51)
+D/EvalLab: t=800ms fraction=0.97 point=Point(986, 219)  color=#E5AE50   (x/y ≈ 4.50)
+D/EvalLab: t=900ms fraction=1.00 point=Point(1017, 226) color=#E8B04B   (x/y ≈ 4.50)
+```
+
+- **认知误区澄清**：虽然配了 S 形曲线的 `AccelerateDecelerateInterpolator`（首尾 100ms 仅推进 `0.03`，中间 100ms 推进 `0.18`），但由于 `PointEvaluator` 对 `x`、`y` 用同一个 `fraction` 做线性插值（$x = f \cdot X_{\max},\ y = f \cdot Y_{\max}$），任意时刻比值 `x / y ≈ 4.50` 恒定，因此**空间轨迹依然是笔直的对角线**，只是沿直线的飞行速度"先慢→中快→后慢"。若想飞出抛物线弧线，应修改**估值器**（例如令 $x$ 取 $f$、$y$ 取 $f^2$），而非换插值器。
+
+---
+
+## 4. 属性动画源码主干与生产避坑清单（待推进）
