@@ -1,6 +1,7 @@
 package com.zhao.artexplore
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.os.Bundle
 import com.zhao.artexplore.c1.ActivityA

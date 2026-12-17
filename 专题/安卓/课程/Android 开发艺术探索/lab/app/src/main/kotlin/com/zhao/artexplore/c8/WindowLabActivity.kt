@@ -1,5 +1,6 @@
 package com.zhao.artexplore.c8
 
+import android.app.Dialog
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -47,6 +48,7 @@ class WindowLabActivity : LifecycleLogActivity() {
     binding.btnRemoveBall.setOnClickListener { removeBall("正常移除") }
     binding.btnRemoveTwice.setOnClickListener { removeBall("重复移除(坑)") }
     binding.btnChallengeStatusBar.setOnClickListener { challengeStatusBarMount() }
+    setupE43DialogToken()
     updateStatus("未挂载。先赌三件事再点①：\n· 球的位置（x/y）最终谁说了算？\n· parent 会打印出谁？\n· ③重复移除会抛什么异常？")
   }
 
@@ -199,6 +201,34 @@ class WindowLabActivity : LifecycleLogActivity() {
     } catch (e: Exception) {
       updateStatus("挑战被拒 ✅\n异常类型：${e.javaClass.name}\n原文：${e.message}")
       Log.e(TAG, "TYPE_STATUS_BAR 挑战被拒", e)
+    }
+  }
+
+  /**
+   * E43：Dialog 的 token 从哪来？
+   * ⑤ 对照组：Dialog(Activity) —— token 应该被塞进去，正常弹出；
+   * ⑥ 挑战组：Dialog(applicationContext) —— 经典结论是 BadTokenException，
+   *    但一切以实机为准：插桩打印 token、try/catch 捕获 show() 的真实结局。
+   */
+  private fun setupE43DialogToken() {
+    binding.btnDialogActivity.setOnClickListener {
+      val d = Dialog(this)
+      updateStatus("⑤ 构造完成：window.token=${d.window?.attributes?.token}\n正在 show()…")
+      d.show()
+      updateStatus("⑤ Dialog(Activity) 弹出成功 ✅\nwindow.token=${d.window?.attributes?.token}\n（按返回键关闭）")
+      Log.d(TAG, "E43⑤ show成功 token=${d.window?.attributes?.token}")
+    }
+    binding.btnDialogAppContext.setOnClickListener {
+      val d = Dialog(applicationContext)
+      updateStatus("⑥ 构造完成：window.token=${d.window?.attributes?.token}\n正在 show()…")
+      try {
+        d.show()
+        updateStatus("⑥ show() 竟然返回了（没崩！）\ntoken=${d.window?.attributes?.token}\n反常！需 dumpsys 查证窗口是否真的存在")
+        Log.w(TAG, "E43⑥ appContext show成功 token=${d.window?.attributes?.token}")
+      } catch (t: Throwable) {
+        updateStatus("⑥ show() 抛异常（先对照你的赌局）：\n${t.javaClass.name}\n${t.message}")
+        Log.e(TAG, "E43⑥ appContext show失败", t)
+      }
     }
   }
 

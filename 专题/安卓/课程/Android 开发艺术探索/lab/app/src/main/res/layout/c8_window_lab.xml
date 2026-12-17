@@ -78,6 +78,20 @@
             android:layout_marginTop="8dp"
             android:text="④ 挑战系统级窗口（TYPE_STATUS_BAR=2000）" />
 
+        <Button
+            android:id="@+id/btn_dialog_activity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="⑤ Dialog(Activity) 弹窗（对照组）" />
+
+        <Button
+            android:id="@+id/btn_dialog_app_context"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="⑥ Dialog(applicationContext)（挑战组）" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
