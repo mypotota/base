@@ -4,9 +4,13 @@
     android:layout_height="match_parent"
     android:fillViewport="true">
 
+    <!-- clipChildren 的含义是"我是否把【我的子 View】裁到子 View 自身的边界内"。
+         Overshoot 的圆点越出的是轨道容器(container_interp)的边界，而轨道是本 LinearLayout 的子 View，
+         所以要在这里关掉裁剪（只关轨道自身的 clipChildren 不够，实测圆点仍会在终点线处被切断）。 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
         android:fitsSystemWindows="true"
         android:orientation="vertical"
         android:padding="16dp">
@@ -310,8 +314,8 @@
             android:text="橙点沿轨道飞向右侧的深色终点线；Overshoot 会越过终点线再弹回。logcat 过滤 InterpLab 可看每 100ms 的 (t, fraction)。"
             android:textSize="12sp" />
 
-        <!-- 右侧留白 88dp + clipChildren=false：父容器默认会裁掉越界的子 View，
-             不关掉它，Overshoot 冲出轨道的部分就看不见（圆点像"消失"了一样） -->
+        <!-- 右侧留白 88dp：给 Overshoot 冲出轨道的 19% 行程留出可见空间。
+             让越界的圆点可见需要两级都关闭裁剪：这里(不裁子 View) + 外层根 LinearLayout(不裁本容器) -->
         <FrameLayout
             android:id="@+id/container_interp"
             android:layout_width="match_parent"
