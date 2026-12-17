@@ -62,7 +62,21 @@ Android 动画分为三大家族：
   1. **E37-A**：点击「属性动画右移 300px」，观察 `left` 不变而 `tx=300 / x=300`；实测右边按钮可点击、左边虚线框无效，与 E36-A 上下对比。
   2. **E37-B**：依次点击「直接反射(坑)」→「Wrapper」→「ValueAnim」，亲眼对比直接反射拉不动按钮、后两种丝滑拉宽至 2 倍（观察 `view.width` 与 `lp.width`）。
   3. **E37-C**：点击「播放 AnimatorSet」，观察 `ObjectAnimator` 直接驱动第 6 章的 `PieDrawable.level` 展开扇形 + 并行缩放 + 结束后接旋转 360°。
-- **实验状态**：待实机验证
+- **实验状态**：✅ 已实机验证（2026-12-17）
+
+E37-A 实机留影——属性动画结束后 `tx=300`、`left=0`，且**新位置**的点击命中（点击=1）：
+
+![E37A 实机：蓝色按钮停在右侧 300px 处，状态栏 tx=300 / left=0、点击=1——与 E36-A 的影像陷阱形成上下对照](img/e37a-新位置可点击.png)
+
+E37-B 三组对照实机留影——直接反射后按钮纹丝不动，Wrapper 后真实翻倍：
+
+![E37B 实机：直接反射(无效)——view.width 与 lp.width 都停在 328，按钮宽度不变（TextView.setWidth 改的是 min/maxWidth）](img/e37b-直接反射坑.png)
+
+![E37B 实机：Wrapper 驱动后按钮真实变宽——view.width=656 与 lp.width=656 同步翻倍，requestLayout 生效](img/e37b-Wrapper生效.png)
+
+E37-C 实机留影——AnimatorSet 播完：`PieDrawable.level` 从 0 推到 10000（金圆张满）+ 宿主 View 放大回 1.0 + 旋转 360°：
+
+![E37C 实机：AnimatorSet 编排完成后金圆张满、宿主恢复原尺寸——ObjectAnimator 直接驱动了非 View 对象的 level 属性（你给 PieDrawable 加的 onLevelChange 在这里生效）](img/e37c-AnimatorSet编排.png)
 
 ## 3. 插值器、估值器与源码工作原理（待推进）
 
