@@ -82,6 +82,8 @@ E37-C 实机留影——AnimatorSet 播完：`PieDrawable.level` 从 0 推到 10
 
 分工一句话：**TimeInterpolator 把"时间进度"扭曲成"动画进度"，TypeEvaluator 把"动画进度"换算成"具体的值"**。
 
+![09 属性动画两级流水线：Choreographer 借 VSync 驱动每帧计算时间进度 t，经 TimeInterpolator 扭曲为动画进度 fraction，再由 TypeEvaluator 换算成具体属性值，最后反射调 setter 或回调 updateListener](img/09-属性动画两级流水线.svg)
+
 ```text
 当前时间 → linear fraction (0~1)
         → TimeInterpolator.getInterpolation(f)    ← 只管"节奏"，输出仍是 0~1（可超界）
@@ -90,6 +92,8 @@ E37-C 实机留影——AnimatorSet 播完：`PieDrawable.level` 从 0 推到 10
 ```
 
 常用插值器的曲线家族（E38 会实测）：
+
+![09 插值器曲线族：横轴时间进度 t、纵轴动画进度 f——Linear 匀速，Accelerate 抛物加速，Decelerate 先快后慢，AccDec S 形，Overshoot 冲过 f=1 再回落](img/09-插值器曲线.svg)
 
 | 插值器 | 曲线特征 |
 | --- | --- |

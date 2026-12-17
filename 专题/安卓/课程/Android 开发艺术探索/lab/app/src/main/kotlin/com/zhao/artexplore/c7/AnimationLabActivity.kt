@@ -311,7 +311,9 @@ class AnimationLabActivity : LifecycleLogActivity() {
       // TODO(human): 线性插值——
       //  x = startValue.x + fraction * (endValue.x - startValue.x)，y 同理；
       //  返回 Point(x.toInt(), y.toInt())。共 2~3 行。
-      return Point(0, 0) // 占位：未实现则小圆不动
+      val x = startValue.x + fraction * (endValue.x - startValue.x)
+      val y = startValue.y + fraction * (endValue.y - startValue.y)
+      return Point(x.toInt(), y.toInt()) // 占位：未实现则小圆不动
     }
   }
 

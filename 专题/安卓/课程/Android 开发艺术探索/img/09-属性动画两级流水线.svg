@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320">
+  <rect width="720" height="320" fill="#FBFAF7"/>
+  <text x="360" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#333" font-family="PingFang SC, sans-serif">属性动画每帧流水线：VSync → 插值器 → 估值器 → 界面</text>
+
+  <!-- Step 1: VSync / Choreographer -->
+  <rect x="24" y="64" width="128" height="72" rx="8" fill="#4A6FA5"/>
+  <text x="88" y="94" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff" font-family="PingFang SC, sans-serif">Choreographer</text>
+  <text x="88" y="114" text-anchor="middle" font-size="11" fill="#E6EEF8" font-family="PingFang SC, sans-serif">VSync 16.6ms 心跳</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="152" y1="100" x2="188" y2="100" stroke="#345" stroke-width="2"/>
+  <polygon points="190,100 181,95 181,105" fill="#345"/>
+  <text x="170" y="88" text-anchor="middle" font-size="11" fill="#555" font-family="sans-serif">t ∈ [0,1]</text>
+
+  <!-- Step 2: TimeInterpolator -->
+  <rect x="192" y="64" width="150" height="72" rx="8" fill="#5B8A72"/>
+  <text x="267" y="92" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff" font-family="PingFang SC, sans-serif">TimeInterpolator</text>
+  <text x="267" y="110" text-anchor="middle" font-size="11" fill="#EAF5EE" font-family="PingFang SC, sans-serif">getInterpolation(t)</text>
+  <text x="267" y="126" text-anchor="middle" font-size="10" fill="#D5EBDD" font-family="PingFang SC, sans-serif">管「节奏」：快慢/回弹</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="342" y1="100" x2="378" y2="100" stroke="#345" stroke-width="2"/>
+  <polygon points="380,100 371,95 371,105" fill="#345"/>
+  <text x="360" y="88" text-anchor="middle" font-size="11" fill="#555" font-family="sans-serif">fraction</text>
+
+  <!-- Step 3: TypeEvaluator -->
+  <rect x="382" y="64" width="156" height="72" rx="8" fill="#B8860B"/>
+  <text x="460" y="92" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff" font-family="PingFang SC, sans-serif">TypeEvaluator</text>
+  <text x="460" y="110" text-anchor="middle" font-size="11" fill="#FFF7DF" font-family="PingFang SC, sans-serif">evaluate(f, start, end)</text>
+  <text x="460" y="126" text-anchor="middle" font-size="10" fill="#FBEAC0" font-family="PingFang SC, sans-serif">管「换算」：Int/Point/Color</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="538" y1="100" x2="572" y2="100" stroke="#345" stroke-width="2"/>
+  <polygon points="574,100 565,95 565,105" fill="#345"/>
+  <text x="556" y="88" text-anchor="middle" font-size="11" fill="#555" font-family="sans-serif">value</text>
+
+  <!-- Step 4: Target UI -->
+  <rect x="576" y="64" width="120" height="72" rx="8" fill="#A0522D"/>
+  <text x="636" y="92" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff" font-family="PingFang SC, sans-serif">目标对象 / UI</text>
+  <text x="636" y="110" text-anchor="middle" font-size="11" fill="#FCECE6" font-family="PingFang SC, sans-serif">setXxx(value)</text>
+  <text x="636" y="126" text-anchor="middle" font-size="10" fill="#F7D8CC" font-family="PingFang SC, sans-serif">或 updateListener</text>
+
+  <!-- Bottom Example Walkthrough -->
+  <rect x="24" y="166" width="672" height="128" rx="8" fill="#F3F1EC" stroke="#DDD8CE"/>
+  <text x="42" y="192" font-size="13" font-weight="bold" fill="#333" font-family="PingFang SC, sans-serif">举例：总时长 1000ms，当前播到第 500ms（时间进度 t = 0.5），把 X 从 0 移动到 400px</text>
+
+  <text x="42" y="218" font-size="12" fill="#4A6FA5" font-family="PingFang SC, sans-serif">① LinearInterpolator（匀速）：t=0.5 → f=0.5 → evaluate(0.5, 0, 400) = 200px</text>
+  <text x="42" y="242" font-size="12" fill="#E74C3C" font-family="PingFang SC, sans-serif">② AccelerateInterpolator(2)（加速 f=t²）：t=0.5 → f=0.25 → evaluate(0.25, 0, 400) = 100px（前半慢、后半冲刺）</text>
+  <text x="42" y="266" font-size="12" fill="#8E44AD" font-family="PingFang SC, sans-serif">③ OvershootInterpolator（冲过头）：t=0.8 时 f 可达 1.15 → evaluate(1.15, 0, 400) = 460px（先冲过终点再弹回 400）</text>
+  <text x="42" y="286" font-size="11" fill="#777" font-family="PingFang SC, sans-serif">关键解耦：插值器与估值器都完全不依赖 View —— 这正是属性动画能驱动 Point、Color、PieDrawable.level 的根本原因。</text>
+</svg>
