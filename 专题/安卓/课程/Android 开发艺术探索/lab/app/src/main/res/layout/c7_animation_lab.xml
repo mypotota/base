@@ -294,6 +294,124 @@
                 android:text="播放 AnimatorSet" />
         </LinearLayout>
 
+        <!-- E38：五种插值器同一动画 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="E38 · 五种插值器跑同一条 700ms 平移动画（观察节奏差异）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="橙点从左飞到右；adb logcat -s InterpLab 可看 (t, fraction) 轨迹；Overshoot 会冲过终点再弹回。"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:id="@+id/container_interp"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="#F3F4F6">
+
+            <View
+                android:id="@+id/dot_interp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center_vertical|start"
+                android:background="#E67E22" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_itp_linear"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:padding="4dp"
+                android:text="线性"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_itp_accel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:padding="4dp"
+                android:text="加速"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_itp_decel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:padding="4dp"
+                android:text="减速"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_itp_accdec"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:padding="4dp"
+                android:text="S形"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_itp_over"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:padding="4dp"
+                android:text="Overshoot"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- E39：自定义 TypeEvaluator -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="E39 · 自定义 TypeEvaluator（斜飞 + 变色）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <FrameLayout
+            android:id="@+id/container_eval"
+            android:layout_width="match_parent"
+            android:layout_height="110dp"
+            android:layout_marginTop="8dp"
+            android:background="#F3F4F6">
+
+            <View
+                android:id="@+id/dot_eval"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="start"
+                android:background="#4A6FA5" />
+        </FrameLayout>
+
+        <Button
+            android:id="@+id/btn_eval_run"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="自定义估值器：斜飞 + 变色" />
+
     </LinearLayout>
 
 </ScrollView>

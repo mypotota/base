@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="400" viewBox="0 0 560 400">
+  <rect width="560" height="400" fill="#FBFAF7"/>
+  <text x="280" y="26" text-anchor="middle" font-size="16" font-weight="bold" fill="#333" font-family="PingFang SC, sans-serif">TimeInterpolator 曲线族（横轴：时间进度 t；纵轴：动画进度 f）</text>
+
+  <!-- 坐标系 -->
+  <line x1="80" y1="330" x2="500" y2="330" stroke="#999" stroke-width="1.5"/>
+  <line x1="80" y1="330" x2="80" y2="60" stroke="#999" stroke-width="1.5"/>
+  <text x="500" y="348" font-size="12" fill="#777" font-family="sans-serif" text-anchor="end">t=1</text>
+  <text x="60" y="334" font-size="12" fill="#777" font-family="sans-serif" text-anchor="end">0</text>
+  <text x="60" y="114" font-size="12" fill="#777" font-family="sans-serif" text-anchor="end">1</text>
+  <line x1="80" y1="110" x2="500" y2="110" stroke="#CCC" stroke-dasharray="4,4"/>
+  <text x="505" y="114" font-size="12" fill="#777" font-family="sans-serif">f=1</text>
+
+  <!-- Linear: (80,330) -> (480,110) -->
+  <line x1="80" y1="330" x2="480" y2="110" stroke="#8A8A8A" stroke-width="2.5"/>
+
+  <!-- Accelerate(2): 抛物线 f=t^2 -->
+  <path d="M 80 330 Q 280 330 480 110" fill="none" stroke="#E74C3C" stroke-width="2.5"/>
+
+  <!-- Decelerate: 镜像 -->
+  <path d="M 80 330 Q 280 110 480 110" fill="none" stroke="#27AE60" stroke-width="2.5"/>
+
+  <!-- AccelerateDecelerate: S 形 -->
+  <path d="M 80 330 C 240 330 320 110 480 110" fill="none" stroke="#4A6FA5" stroke-width="2.5"/>
+
+  <!-- Overshoot: 冲过 f=1 到 ~1.2 再回落 -->
+  <path d="M 80 330 C 210 180 300 40 385 62 C 440 76 465 105 480 110" fill="none" stroke="#8E44AD" stroke-width="2.5"/>
+  <line x1="480" y1="62" x2="480" y2="110" stroke="#8E44AD" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- 图例 -->
+  <g font-size="13" font-family="PingFang SC, sans-serif">
+    <line x1="90" y1="366" x2="120" y2="366" stroke="#8A8A8A" stroke-width="2.5"/><text x="126" y="371" fill="#333">Linear 匀速</text>
+    <line x1="220" y1="366" x2="250" y2="366" stroke="#E74C3C" stroke-width="2.5"/><text x="256" y="371" fill="#333">Accelerate 加速</text>
+    <line x1="380" y1="366" x2="410" y2="366" stroke="#27AE60" stroke-width="2.5"/><text x="416" y="371" fill="#333">Decelerate 减速</text>
+    <line x1="90" y1="390" x2="120" y2="390" stroke="#4A6FA5" stroke-width="2.5"/><text x="126" y="395" fill="#333">AccDec S形</text>
+    <line x1="220" y1="390" x2="250" y2="390" stroke="#8E44AD" stroke-width="2.5"/><text x="256" y="395" fill="#333">Overshoot 冲过头</text>
+  </g>
+</svg>

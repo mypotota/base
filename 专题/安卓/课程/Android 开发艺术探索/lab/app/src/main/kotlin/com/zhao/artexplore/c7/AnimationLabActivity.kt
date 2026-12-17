@@ -3,13 +3,21 @@ package com.zhao.artexplore.c7
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
+import android.animation.ArgbEvaluator
 import android.animation.ObjectAnimator
+import android.animation.TypeEvaluator
 import android.animation.ValueAnimator
+import android.graphics.Point
 import android.graphics.drawable.AnimationDrawable
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.Animation
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
 import android.view.animation.TranslateAnimation
 import androidx.annotation.Keep
 import com.zhao.artexplore.c1.LifecycleLogActivity
@@ -38,6 +46,8 @@ class AnimationLabActivity : LifecycleLogActivity() {
 
     setupE36TweenAndFrame()
     setupE37PropertyAnimators()
+    setupE38Interpolators()
+    setupE39Evaluator()
   }
 
   private fun setupE36TweenAndFrame() {
@@ -192,6 +202,59 @@ class AnimationLabActivity : LifecycleLogActivity() {
     }
   }
 
+  /** E38：同一个 700ms 平移动画，换五种插值器——节奏差异全在 getInterpolation 里。 */
+  private fun setupE38Interpolators() {
+    val configs = listOf(
+      binding.btnItpLinear to ("线性" to LinearInterpolator()),
+      binding.btnItpAccel to ("加速" to AccelerateInterpolator(2f)),
+      binding.btnItpDecel to ("减速" to DecelerateInterpolator(2f)),
+      binding.btnItpAccdec to ("S形" to AccelerateDecelerateInterpolator()),
+      binding.btnItpOver to ("Overshoot" to OvershootInterpolator(2.5f)),
+    )
+    configs.forEach { (btn, pair) ->
+      val (name, interpolator) = pair
+      btn.setOnClickListener {
+        Log.d("InterpLab", "--- $name ---")
+        ValueAnimator.ofFloat(0f, 1f).apply {
+          duration = 700
+          this.interpolator = interpolator
+          addUpdateListener { anim ->
+            val f = anim.animatedValue as Float
+            val t = anim.currentPlayTime
+            if (t % 100 < 17) Log.d("InterpLab", "$name t=${t}ms f=${"%.2f".format(f)}")
+            val maxShift = (binding.containerInterp.width - binding.dotInterp.width).toFloat()
+            binding.dotInterp.translationX = f * maxShift
+          }
+          trackAndStart(this)
+        }
+      }
+    }
+  }
+
+  /** E39：自定义估值器斜飞 + ArgbEvaluator 变色。 */
+  private fun setupE39Evaluator() {
+    binding.btnEvalRun.setOnClickListener {
+      val maxX = (binding.containerEval.width - binding.dotEval.width).toFloat()
+      val maxY = (binding.containerEval.height - binding.dotEval.height).toFloat()
+      val anim = ValueAnimator.ofObject(PointEvaluator(), Point(0, 0), Point(maxX.toInt(), maxY.toInt())).apply {
+        duration = 900
+        interpolator = AccelerateDecelerateInterpolator()
+        addUpdateListener { va ->
+          val p = va.animatedValue as Point
+          binding.dotEval.translationX = p.x.toFloat()
+          binding.dotEval.translationY = p.y.toFloat()
+          val color = ArgbEvaluator().evaluate(
+            va.animatedFraction,
+            0xFF4A6FA5.toInt(),
+            0xFFE8B04B.toInt()
+          ) as Int
+          binding.dotEval.background.setTint(color)
+        }
+      }
+      trackAndStart(anim)
+    }
+  }
+
   private fun trackAndStart(animator: Animator) {
     activeAnimators.add(animator)
     animator.addListener(object : AnimatorListenerAdapter() {
@@ -240,6 +303,16 @@ class AnimationLabActivity : LifecycleLogActivity() {
         target.layoutParams.width = value
         target.requestLayout()
       }
+  }
+
+  /** E39：自定义 TypeEvaluator——把 fraction 换算成屏幕上的一个点。 */
+  class PointEvaluator : TypeEvaluator<Point> {
+    override fun evaluate(fraction: Float, startValue: Point, endValue: Point): Point {
+      // TODO(human): 线性插值——
+      //  x = startValue.x + fraction * (endValue.x - startValue.x)，y 同理；
+      //  返回 Point(x.toInt(), y.toInt())。共 2~3 行。
+      return Point(0, 0) // 占位：未实现则小圆不动
+    }
   }
 
   companion object {

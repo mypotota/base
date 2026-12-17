@@ -78,6 +78,53 @@ E37-C 实机留影——AnimatorSet 播完：`PieDrawable.level` 从 0 推到 10
 
 ![E37C 实机：AnimatorSet 编排完成后金圆张满、宿主恢复原尺寸——ObjectAnimator 直接驱动了非 View 对象的 level 属性（你给 PieDrawable 加的 onLevelChange 在这里生效）](img/e37c-AnimatorSet编排.png)
 
-## 3. 插值器、估值器与源码工作原理（待推进）
+## 3. 插值器与估值器：时间到数值的两级流水线
+
+分工一句话：**TimeInterpolator 把"时间进度"扭曲成"动画进度"，TypeEvaluator 把"动画进度"换算成"具体的值"**。
+
+```text
+当前时间 → linear fraction (0~1)
+        → TimeInterpolator.getInterpolation(f)    ← 只管"节奏"，输出仍是 0~1（可超界）
+        → TypeEvaluator.evaluate(f, start, end)   ← 只管"换算"，输出最终值
+        → updateListener / setter → 界面
+```
+
+常用插值器的曲线家族（E38 会实测）：
+
+| 插值器 | 曲线特征 |
+| --- | --- |
+| LinearInterpolator | 匀速（f = t） |
+| AccelerateInterpolator | 越来越快（默认 2 次幂，可调幂次） |
+| DecelerateInterpolator | 先快后慢 |
+| AccelerateDecelerateInterpolator | S 形 |
+| OvershootInterpolator | 冲过目标再弹回（fraction 会 > 1） |
+| AnticipateInterpolator | 先反向蓄力再出发 |
+| BounceInterpolator | 落地弹跳 |
+
+估值器：`ofFloat/ofInt` 自动配 Float/IntEvaluator；颜色渐变用 `ArgbEvaluator`；自定义类型实现 `evaluate(fraction, startValue, endValue)` 即可。
+
+源码工作原理（伪代码，书 7.3 的幕后）：
+
+```text
+ValueAnimator.start()
+  → 注册到 AnimationHandler（所有动画共享一个 Choreographer 帧回调）
+  → 每帧 doAnimationFrame(now):
+       linearFraction = (now - startTime) / duration   ← 先算"时间进度"
+       fraction = interpolator.getInterpolation(linearFraction)   ← 插值器扭节奏
+       value = evaluator.evaluate(fraction, start, end)           ← 估值器换算
+       通知 updateListeners；若是 ObjectAnimator 再反射调 setter
+```
+
+结论句：**插值器决定"什么时候到哪"，估值器决定"到了表示什么"**。二者都超脱于 View 之外——这正是属性动画"可作用于任意对象"的原因。
+
+### E38 · 五种插值器跑同一条 700ms 平移动画（实验台第 3 节）
+
+- **验证步骤**：依次点 5 个按钮，观察小圆点的移动节奏差异；`adb logcat -s InterpLab` 记录每 100ms 的 (t, fraction) 轨迹；Overshoot 会冲过终点再弹回（抓拍）。
+- **实验状态**：待实机验证
+
+### E39 · 自定义 TypeEvaluator（PointEvaluator 斜飞 + ArgbEvaluator 变色）
+
+- **验证步骤**：点「自定义估值器：斜飞 + 变色」，小圆沿对角线飞到右下角、颜色从深蓝渐变到金——`PointEvaluator.evaluate` 由你实现（Learn by Doing）。
+- **实验状态**：待实机验证
 
 ## 4. 生产实践与动画避坑清单（待推进）
