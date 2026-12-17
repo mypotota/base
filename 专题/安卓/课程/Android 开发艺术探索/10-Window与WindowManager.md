@@ -136,3 +136,42 @@ E/WindowLab: android.view.WindowManager$BadTokenException:
   - **`BadTokenException` 却不是 token 的错**：token 全程合法（E41 刚用它成功挂过球）——它其实是"**门禁失败家族**"的总异常名，②token 失败和③权限失败都抛它，靠 message 区分。面试只答"token 错"会丢分；
   - **`ViewRootImpl$W@d6e777b`**：报错对象是 `ViewRootImpl` 的内部类 `W` 实例——这就是**回程通道 `IWindow` 的 Binder 桩**！全景图里"WMS→app 的回调"通道，实体就是它；
   - **`permission denied for window type 2000`**：第③道门禁——`TYPE_STATUS_BAR` 需要 `INTERNAL_SYSTEM_WINDOW` 权限，只有系统 uid（1000）持有，三方应用（本例 uid=10206）在 `addWindow` 阶段直接被弹回。
+
+---
+
+## 3. token 的出生证明与 Dialog 的双 context 分叉（书 8.2.4）
+
+**经典实验**：`Dialog(this).show()` 正常弹出；`Dialog(applicationContext).show()` 崩溃。实测（API 36）与书一致，异常原文：
+
+```text
+E/WindowLab: android.view.WindowManager$BadTokenException:
+    Unable to add window -- token null is not valid; is your activity running?
+```
+
+### token 的出生证明链（源码实证，android-36）
+
+1. **AMS 颁证**：第 1 章启动流程里，`ActivityThread.handleLaunchActivity` → `Activity.attach(appToken, ...)`——AMS 把本 Activity 的 `ActivityRecord` token（Binder 对象）递进来；
+2. **存证**：[Activity.java:9083](lab/../) `mWindow.setWindowManager((WindowManager)context.getSystemService(...), mAppToken, ...)` → `Window.setWindowManager` 把它写进 `mAppToken` 与 `mWindowAttributes.token`（E41 里我们手动填的 `window.attributes.token` 就是它）；
+3. **出示**：WMS 门禁②对账的就是这个 token。
+
+### Dialog 的双 context 分叉（为什么只有一个能过闸）
+
+分叉点不在 Dialog 本身，而在**拿 WindowManager 的方式**：
+
+| 环节 | ⑤ `Dialog(this)` | ⑥ `Dialog(applicationContext)` |
+| --- | --- | --- |
+| `getSystemService(WINDOW_SERVICE)` | **Activity 重写了它**（`Activity.java:7890-7891`：`if (WINDOW_SERVICE.equals(name)) return mWindowManager`）——返回**绑定 Activity PhoneWindow 的 WindowManager**（`parentWindow != null`） | Application → ContextWrapper → `SystemServiceRegistry:852` `new WindowManagerImpl(ctx)`——**`parentWindow = null`** |
+| `show()` → `WindowManagerGlobal.addView` | `:400` `parentWindow.adjustLayoutParamsForSubWindow(wparams)` **执行** | `:400` 跳过（无 parent） |
+| token 补齐（`Window.java:931-932`） | `wp.token = mContainer == null ? mAppToken : mContainer.mAppToken`——从 **Activity PhoneWindow 继承 `mAppToken`** | 没人补 → **token 保持 null**（`Dialog.java:217` 构造时传的就是 null） |
+| WMS 门禁② | token 有效 → **通过**，弹出 ✅ | `ADD_BAD_APP_TOKEN` → `ViewRootImpl:1687-1691` 抛 **BadTokenException** 💥 |
+
+⑤ 对照组实机留影——空 Dialog 正常弹出，且插桩日志显示 `window.token=android.os.BinderProxy@1a4758d`（**非空！**token 在 addView 路径上被 `adjustLayoutParamsForSubWindow` 从 Activity 继承）：
+
+![E43⑤ 实机：Dialog(Activity) 弹出小空窗，状态栏显示 show 成功且 window.token=android.os.BinderProxy@1a4758d 非 null](img/e43a-Dialog-Activity对照组正常弹出.png)
+
+⑥ 挑战组实机留影——token 全程 null，`show()` 被自家 try/catch 拦下，异常原文与经典消息一字不差：
+
+![E43⑥ 实机：Dialog(applicationContext) 弹窗被拒，状态栏显示 BadTokenException: Unable to add window -- token null is not valid; is your activity running?](img/e43b-Dialog-appContext-token-null异常.png)
+
+- **书的解法（8.2.4）**：非 Activity context 创建 Dialog，需改 `TYPE_APPLICATION_OVERLAY(2038)` 并申请 `SYSTEM_ALERT_WINDOW` 权限——本质是绕开门禁②，改走"系统级悬浮窗"的门禁③；绝大多数场景**直接传 Activity** 才是正解。
+- **与 E42 汇合成一线**：同一个 `BadTokenException`，E42 是"权限分支"（`permission denied for window type 2000`），E43 是"token 分支"（`token null is not valid`）——异常名相同，门禁不同，看 message 区分。
