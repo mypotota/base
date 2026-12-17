@@ -72,11 +72,10 @@ class InfiniteLeakActivity : LifecycleLogActivity() {
       repeatCount = ValueAnimator.INFINITE
       addUpdateListener {
         frameCount++
-        val ghost = isFinishing || isDestroyed
-        if (ghost) {
+        if (isDestroyed) {
           ghostFrameTicks++
         }
-        if (!ghost) {
+        if (!isFinishing && !isDestroyed) {
           binding.tvLeakLive.text =
             "实例 #$instanceId [$modeLabel] | 刷帧=$frameCount | 点下方【退出子页】检验回收"
         }
@@ -129,7 +128,10 @@ class InfiniteLeakActivity : LifecycleLogActivity() {
    *   返回父页面点击「触发 GC 并检查泄漏」显示存活泄漏实例为 0。
    */
   private fun releaseManagedAnimations() {
-    TODO("E40: 请在此取消 radarAnimator 属性动画，并清除 binding.tvLeakBadge 上的 View 动画（共 3 行左右）")
+    radarAnimator?.cancel()
+    radarAnimator?.removeAllListeners()
+    binding.tvLeakBadge.clearAnimation()
+    radarAnimator = null
   }
 
   companion object {

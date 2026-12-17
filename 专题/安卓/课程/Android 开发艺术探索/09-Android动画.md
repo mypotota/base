@@ -234,6 +234,17 @@ D/EvalLab: t=900ms fraction=1.00 point=Point(1017, 226) color=#E8B04B   (x/y ≈
 
 > **源码实证（`ObjectAnimator.java:74`）**：早期部分 Android 版本曾尝试把 `mTarget` 设为 `WeakReference`，但那会导致 `ObjectAnimator.ofInt(new ViewWrapper(btn), ...)` 这类无外部变量持有的包装对象在半途被 GC 回收、动画突然暴毙；因此在当前 AOSP（`android-36`）中，**`private Object mTarget;` 是实打实的强引用**！哪怕一行 `UpdateListener` 都不写，只要 `ObjectAnimator` 绑了 `View` 且无限循环未 `cancel()`，`View.mContext` 就会把整个已销毁的 `Activity`、整棵 `DecorView` 视图树永久钉死在内存里，同时后台每 `16.6ms` 持续空转消耗 CPU 与电量。
 
+- **易混错题辨析：如果是 `600ms` 的普通单次属性动画，退出 `Activity` 时忘了 `cancel()`，也会永久泄漏吗？**
+  - **直觉误区**：没调 `cancel()` 就没有手动调 `removeCallback`，引用链一直挂着，所以也会永久泄漏。
+  - **源码真相（只是延迟最多 `600ms` 回收，不会永久泄漏）**：看 `ValueAnimator.doAnimationFrame()`（`ValueAnimator.java:1584-1588`）：
+    ```java
+    boolean finished = animateBasedOnTime(currentTime);
+    if (finished) {
+        endAnimation(true); // 内部自动调用 removeAnimationCallback() 从总管列表摘除！
+    }
+    ```
+    单次动画在后台跑满剩下的 `600ms` 后，`finished` 变为 `true`，**系统会自动把它踢出 `AnimationHandler.mAnimationCallbacks`**，引用链随即断开，下次 GC 即可正常回收 `Activity`。只有 **`repeatCount = INFINITE`** 永远达不到 `finished == true`，才会赖在列表里造成**永久泄漏**。（注：生产代码中单次动画同样推荐在 `onDestroy` 统一 `cancel()`，避免这 `600ms` 窗口期内回调去访问已释放资源引发崩溃。）
+
 ---
 
 ### 生产实践与面试高频避坑清单（书 7.4 全景提炼）
@@ -250,9 +261,34 @@ D/EvalLab: t=900ms fraction=1.00 point=Point(1017, 226) color=#E8B04B   (x/y ≈
 
 ### E40 · 无限循环动画内存泄漏现场与 `TODO()` 修复（实验台第 4 节）
 
-- **实验代码**：[InfiniteLeakActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/InfiniteLeakActivity.kt)、[c7_infinite_leak.xml](lab/app/src/main/res/layout/c7_infinite_leak.xml)、[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)（`setupE40LeakLab`）
+- **实验代码**：[InfiniteLeakActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/InfiniteLeakActivity.kt)（`releaseManagedAnimations`）、[c7_infinite_leak.xml](lab/app/src/main/res/layout/c7_infinite_leak.xml)、[AnimationLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/AnimationLabActivity.kt)（`setupE40LeakLab`）
 - **验证步骤**：
-  1. **先亲眼复现泄漏现场**：点击实验台底部的「打开无限动画子页」→ 点**「① 启动无限动画（不清理 · 复现泄漏坑）」**→ 点「退出当前子页」。此时观察 `adb logcat -s LeakLab`（`destroyed=true` 的实例仍在每 0.5 秒疯狂刷帧！），再点父页面的**「触发 GC 检查泄漏」**，状态栏出现 `⚠️ 存在泄漏! 销毁未回收(泄漏)=1` 且幽灵空转帧持续飙升。
-  2. **清场并完成 `TODO()` 修复**：点父页面「清场复位」，然后打开 [InfiniteLeakActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c7/InfiniteLeakActivity.kt#L117-L133)，实现 `releaseManagedAnimations()` 中的 `TODO()`（取消属性动画 + 清除 View 动画）。
-  3. **验证修复闭环**：重装后进入子页点**「② 启动无限动画（走你的 onDestroy 修复 TODO）」**→ 退出子页 → 点「触发 GC 检查泄漏」，确认后台幽灵刷帧归零且 `销毁未回收(泄漏)=0（✅ 无泄漏）`。
-- **实验状态**：待实机验证
+  1. **复现泄漏现场**：打开无限动画子页 → 点「① 启动无限动画（不清理 · 复现泄漏坑）」→ 退出子页 → 点父页面「触发 GC 检查泄漏」。
+  2. **清场并验证 `TODO()` 修复**：点「清场复位」→ 再次进入子页点「② 启动无限动画（走你的 onDestroy 修复 TODO）」→ 退出子页 → 点「触发 GC 检查泄漏」。
+- **实验状态**：✅ 已实机验证（2026-12-17）
+
+先看模式①未调用 `cancel()` 退出子页后的实机抓拍——即使连续两次请求 ART GC，底部状态栏依然报警 `销毁未回收(泄漏)=1`，且后台幽灵空转帧一路飙升至 `607+`：
+
+![E40A 实机：模式①故意未在 onDestroy 调用 cancel()，退出子页并触发 GC 后状态栏显示「⚠️ 存在泄漏! | 已回收=0, 销毁未回收(泄漏)=1 | 幽灵空转帧=607」](img/e40a-无限动画泄漏现场.png)
+
+再看模式②走完你编写的 `releaseManagedAnimations()`（`radarAnimator?.cancel()` + `clearAnimation()`）后的前后对比实机图——`onDestroy` 一执行动画立即停表，GC 后 `已回收=1, 销毁未回收(泄漏)=0`：
+
+![E40B 实机：模式②在 onDestroy 执行 cancel() + clearAnimation() 后退出子页，触发 GC 后状态栏显示「✅ 无泄漏 | 已回收=1, 销毁未回收(泄漏)=0」](img/e40b-TODO修复后零泄漏.png)
+
+实机 `LeakLab` + `LifeCycle` 双标签日志对比实锤：
+
+```text
+# 模式①（未 cancel）：onDestroy 后每 0.5 秒（30 帧）仍在后台持续空转刷屏！
+D/LifeCycle: [无限动画子页#6a99a5a@task112] onDestroy
+D/LeakLab  : [实例#1 模式①(故意不清理·泄漏)] destroyed=true frame=61  totalGhostFrames=59
+...
+D/LeakLab  : [实例#1 模式①(故意不清理·泄漏)] destroyed=true frame=571 totalGhostFrames=569
+D/LeakLab  : GC 检测完毕 -> 已回收=0, 泄漏存活=1, 幽灵空转帧=607
+
+# 模式②（走 onDestroy 修复逻辑）：onDestroy 后幽灵日志彻底清零，实例被 GC 顺利回收！
+D/LeakLab  : [实例#2 模式②(走修复TODO)] destroyed=false frame=31   ← 退出转场动画期间最后 30 帧（跨章印证 01 课：finish 后先让父页 onResume，约 500ms 后子页才 onDestroy）
+D/LifeCycle: [无限动画子页#f80b83d@task112] onDestroy              ← 执行 cancel() + clearAnimation() 斩断锁链！
+D/LeakLab  : GC 检测完毕 -> 已回收=1, 泄漏存活=0
+```
+
+- **代码细节补充**：清理监听器时注意区分两个 API——`animator.removeAllListeners()` 清的是生命周期监听器（`onAnimationStart/End`），而清理每帧数值回调要用 **`animator.removeAllUpdateListeners()`**（在 `ValueAnimator` 上）。只要调了 `cancel()` 并将成员变量置 `null`，`Animator` 从总管列表摘除后就会连同内部监听器列表一起被 GC 回收；若该 `Animator` 还可能被外部复用或持有，把 `removeAllListeners()` 与 `removeAllUpdateListeners()` 一并调上最稳妥。
