@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arr2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 Z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="470" fill="#FBFAF7"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#333">addView 三部曲：一个「没有爹」的 View 上岗全过程（以 E41 悬浮球为例）</text>
+
+  <!-- ══ 第①步 ══ -->
+  <rect x="24" y="64" width="330" height="270" rx="12" fill="#EDF2F9" stroke="#4A6FA5" stroke-width="1.5"/>
+  <circle cx="60" cy="98" r="17" fill="#4A6FA5"/>
+  <text x="60" y="104" text-anchor="middle" font-size="16" font-weight="bold" fill="#FFF">①</text>
+  <text x="196" y="104" text-anchor="middle" font-size="15.5" font-weight="bold" fill="#2C3E50">进程内建岗</text>
+
+  <rect x="44" y="124" width="290" height="150" rx="8" fill="#FFFFFF" stroke="#9DB6D4"/>
+  <text x="58" y="150" font-size="12.5" fill="#333" font-family="monospace">mViews[0] = 悬浮球 TextView</text>
+  <text x="58" y="178" font-size="12.5" fill="#333" font-family="monospace">mRoots[0] = ViewRootImpl@8f2c</text>
+  <text x="58" y="206" font-size="12.5" fill="#333" font-family="monospace">mParams[0] = LP{</text>
+  <text x="74" y="230" font-size="12" fill="#555" font-family="monospace">x=100, y=240,</text>
+  <text x="74" y="254" font-size="12" fill="#555" font-family="monospace">type=2, token=0xabcd}</text>
+  <text x="346" y="130" font-size="0" fill="none"/>
+  <text x="196" y="308" text-anchor="middle" font-size="12.5" fill="#555">此刻只在你的进程里：屏幕上还看不到任何东西</text>
+
+  <!-- 箭头 ①→② -->
+  <line x1="354" y1="199" x2="398" y2="199" stroke="#555" stroke-width="2" marker-end="url(#arr2)"/>
+
+  <!-- ══ 第②步 ══ -->
+  <rect x="402" y="64" width="330" height="270" rx="12" fill="#FBF1DC" stroke="#E8B04B" stroke-width="1.5"/>
+  <circle cx="438" cy="98" r="17" fill="#E8B04B"/>
+  <text x="438" y="104" text-anchor="middle" font-size="16" font-weight="bold" fill="#FFF">②</text>
+  <text x="574" y="104" text-anchor="middle" font-size="15.5" font-weight="bold" fill="#6B4B0F">跨进程报到（Binder）</text>
+
+  <rect x="422" y="124" width="290" height="150" rx="8" fill="#FFFFFF" stroke="#D9BC7E"/>
+  <text x="436" y="150" font-size="12.5" fill="#333" font-family="monospace">ViewRootImpl.setView()</text>
+  <text x="436" y="178" font-size="12.5" fill="#333" font-family="monospace"> └→ mWindowSession</text>
+  <text x="452" y="202" font-size="12" fill="#555" font-family="monospace">.addToDisplay(</text>
+  <text x="452" y="226" font-size="12" fill="#555" font-family="monospace">   mWindow, attrs, …)</text>
+  <text x="436" y="254" font-size="12" fill="#B07C1F" font-family="monospace">WMS：先验 token=0xabcd ✓</text>
+  <text x="574" y="308" text-anchor="middle" font-size="12.5" fill="#555">身份不合法 → 直接拒绝（回想第 1 章「登记」教训）</text>
+
+  <!-- 箭头 ②→③ -->
+  <line x1="732" y1="199" x2="776" y2="199" stroke="#555" stroke-width="2" marker-end="url(#arr2)"/>
+
+  <!-- ══ 第③步 ══ -->
+  <rect x="780" y="64" width="316" height="270" rx="12" fill="#E9F1E4" stroke="#7BA05B" stroke-width="1.5"/>
+  <circle cx="816" cy="98" r="17" fill="#7BA05B"/>
+  <text x="816" y="104" text-anchor="middle" font-size="16" font-weight="bold" fill="#FFF">③</text>
+  <text x="938" y="104" text-anchor="middle" font-size="15.5" font-weight="bold" fill="#3A5226">系统放行 · 发枪</text>
+
+  <rect x="800" y="124" width="276" height="150" rx="8" fill="#FFFFFF" stroke="#A9C296"/>
+  <text x="814" y="150" font-size="12.5" fill="#333">· 建 WindowState，入 z 序表</text>
+  <text x="814" y="178" font-size="12.5" fill="#333">· 回传 Surface（画布钥匙）</text>
+  <text x="814" y="206" font-size="12.5" fill="#333">· ViewRootImpl 启动帧循环：</text>
+  <text x="830" y="230" font-size="12" fill="#555" font-family="monospace">requestLayout() → 等 VSync</text>
+  <text x="830" y="254" font-size="12" fill="#555" font-family="monospace">→ performTraversals() 上屏</text>
+  <text x="938" y="308" text-anchor="middle" font-size="12.5" fill="#555">悬浮球此刻才真正出现在屏幕 (100, 240)</text>
+
+  <!-- ══ 底部结论条 ══ -->
+  <rect x="24" y="364" width="1072" height="82" rx="10" fill="#FFFFFF" stroke="#AAA" stroke-dasharray="6,4"/>
+  <text x="560" y="396" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">三部曲完成 → 三条契约线激活：输入（WMS→IWindow）· 重绘（VSync→Surface）· 尺寸（relayoutWindow）</text>
+  <text x="560" y="426" text-anchor="middle" font-size="13.5" font-style="italic" fill="#8A6D3B">生杀大权一分为二：画在你手里，排在 WMS 手里——updateViewLayout 就是每次去「重新求裁」</text>
+</svg>

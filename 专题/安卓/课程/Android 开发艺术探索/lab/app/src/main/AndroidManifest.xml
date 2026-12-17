@@ -134,6 +134,10 @@
             android:name=".c7.InfiniteLeakActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c8.WindowLabActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".c5.MyAppWidgetProvider"
             android:exported="true">

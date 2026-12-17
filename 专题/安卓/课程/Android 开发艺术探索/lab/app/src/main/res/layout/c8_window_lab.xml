@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="第 8 章 · Window 与 WindowManager 实验台"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="配合日志观察：adb logcat -s WindowLab"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="E41 · 挂载一个「没有爹」的悬浮球"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="挂载后这个球不在本页布局树里，它的位置由 WindowManager.LayoutParams.x/y 决定，而 x/y 生效与否由 WMS 裁决。状态栏会实时打印它的 parent——观察它到底是谁的「孩子」。"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tv_window_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#F0EDE6"
+            android:fontFamily="monospace"
+            android:padding="12dp"
+            android:text="未挂载"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_mount_ball"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="① 挂载悬浮球（addView）" />
+
+        <Button
+            android:id="@+id/btn_remove_ball"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="② 移除悬浮球（removeView）" />
+
+        <Button
+            android:id="@+id/btn_remove_twice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="③ 重复移除（正反例 · 先预测异常）" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="提示：挂载成功后用手指拖动球——ACTION_MOVE 里的 TODO() 由你来实现跟手逻辑。"
+            android:textSize="12sp"
+            android:textStyle="italic" />
+
+    </LinearLayout>
+</ScrollView>
