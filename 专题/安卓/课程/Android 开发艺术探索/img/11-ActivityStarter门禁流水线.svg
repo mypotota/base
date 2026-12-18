@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arr3" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 Z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="560" fill="#FBFAF7"/>
+  <text x="540" y="32" text-anchor="middle" font-size="19" font-weight="bold" fill="#333">ActivityStarter 门禁流水线（AOSP main 源码走读 × E42~E45 实测对照）</text>
+
+  <!-- ══ 入口 ══ -->
+  <rect x="24" y="66" width="180" height="96" rx="10" fill="#EDF2F9" stroke="#4A6FA5" stroke-width="1.5"/>
+  <text x="114" y="92" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#2C3E50">app 进程发出</text>
+  <text x="114" y="114" text-anchor="middle" font-size="12" font-family="monospace" fill="#444">Intent{act=OPEN_B</text>
+  <text x="114" y="134" text-anchor="middle" font-size="12" font-family="monospace" fill="#444">component=null}</text>
+
+  <line x1="204" y1="114" x2="238" y2="114" stroke="#555" stroke-width="2" marker-end="url(#arr3)"/>
+
+  <!-- ══ 拷贝 ══ -->
+  <rect x="242" y="66" width="190" height="96" rx="10" fill="#FFFFFF" stroke="#888" stroke-dasharray="5,4"/>
+  <text x="337" y="92" text-anchor="middle" font-size="13" font-weight="bold" fill="#555">system_server 内先拷贝</text>
+  <text x="337" y="114" text-anchor="middle" font-size="12" font-family="monospace" fill="#666">intent = new Intent(intent)</text>
+  <text x="337" y="136" text-anchor="middle" font-size="11.5" fill="#8A6D3B">:586 注释「不动客户端对象」</text>
+
+  <line x1="432" y1="114" x2="466" y2="114" stroke="#555" stroke-width="2" marker-end="url(#arr3)"/>
+
+  <!-- ══ 门禁① 解析 ══ -->
+  <rect x="470" y="66" width="270" height="120" rx="10" fill="#FBF1DC" stroke="#E8B04B" stroke-width="1.5"/>
+  <text x="605" y="92" text-anchor="middle" font-size="14" font-weight="bold" fill="#B07C1F">门禁① 解析 resolveIntent :604</text>
+  <text x="605" y="116" text-anchor="middle" font-size="12" fill="#555">Resolver 查表（调用者视角）</text>
+  <text x="605" y="138" text-anchor="middle" font-size="12" fill="#C0392B">无匹配 → err=-91 START_INTENT_NOT_RESOLVED</text>
+  <text x="605" y="158" text-anchor="middle" font-size="11.5" fill="#8A6D3B">E45 第一版 exported=false 在此引爆</text>
+  <text x="605" y="176" text-anchor="middle" font-size="11.5" fill="#8A6D3B">（Android 15 隐式启动新限制）</text>
+
+  <line x1="740" y1="114" x2="774" y2="114" stroke="#555" stroke-width="2" marker-end="url(#arr3)"/>
+
+  <!-- ══ 加工 ══ -->
+  <rect x="778" y="66" width="278" height="120" rx="10" fill="#DCE8D2" stroke="#7BA05B" stroke-width="1.5"/>
+  <text x="917" y="92" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A6B33">加工 resolveActivity :706</text>
+  <text x="917" y="116" text-anchor="middle" font-size="12" font-family="monospace" fill="#3A5226">intent.setComponent(解析结果)</text>
+  <text x="917" y="138" text-anchor="middle" font-size="11.5" fill="#557">注释：解析一次，永久复用</text>
+  <text x="917" y="158" text-anchor="middle" font-size="11.5" fill="#4A6B33">E45 指纹：null → ComponentInfo{...}</text>
+  <text x="917" y="176" text-anchor="middle" font-size="11.5" fill="#667">「AMS 是加工商不是邮差」源码实锤</text>
+
+  <!-- ══ 门禁③ 权限 ══ -->
+  <rect x="242" y="220" width="506" height="150" rx="10" fill="#F7E4E2" stroke="#C0504D" stroke-width="1.5"/>
+  <text x="495" y="246" text-anchor="middle" font-size="14" font-weight="bold" fill="#8E3B36">门禁② 权限 checkStartAnyActivityPermission</text>
+  <text x="495" y="270" text-anchor="middle" font-size="12" fill="#555">ActivityStarter:1223 → Supervisor:1140（三分支 SecurityException）</text>
+  <text x="495" y="294" text-anchor="middle" font-size="12" font-family="monospace" fill="#C0392B">· action 权限被撤销 / · !exported（"not exported from uid"）/ · 需要 aInfo.permission</text>
+  <text x="495" y="318" text-anchor="middle" font-size="11.5" fill="#8E3B36">adb 直启 exported=false 的 ActivityA 在此被拒（实测栈帧 Supervisor:1170）</text>
+  <text x="495" y="342" text-anchor="middle" font-size="11.5" fill="#8A6D3B">附加关卡：IntentFirewall(:1250) · 权限策略 · START_ANY_ACTIVITY 特权直通</text>
+
+  <rect x="772" y="220" width="284" height="150" rx="10" fill="#EDF2F9" stroke="#4A6FA5" stroke-width="1.5"/>
+  <text x="914" y="246" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A6FA5">放行 → 建 ActivityRecord</text>
+  <text x="914" y="270" text-anchor="middle" font-size="12" fill="#555">入册打账（E44：START 日志先行 14ms）</text>
+  <text x="914" y="294" text-anchor="middle" font-size="12" fill="#555">四箭头舞步：暂停令 → 回执 → 启动令</text>
+  <text x="914" y="318" text-anchor="middle" font-size="12" fill="#555">账本里的 Intent 正是下发 B 的母本</text>
+  <text x="914" y="342" text-anchor="middle" font-size="11.5" fill="#667">第二段 Binder 拷贝在此发生（E45 理由纠错）</text>
+
+  <!-- ══ 防枚举彩蛋 ══ -->
+  <rect x="24" y="396" width="1032" height="82" rx="10" fill="#FFFFFF" stroke="#AAA" stroke-dasharray="6,4"/>
+  <text x="540" y="424" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">防枚举彩蛋（ActivityStarter:1235-1245）：门禁②抛 SecurityException 时，</text>
+  <text x="540" y="448" text-anchor="middle" font-size="12.5" fill="#555">若调用者根本"看不见"目标包 → 不抛异常，改返回 START_CLASS_NOT_FOUND —— 掩护包的存在性，不给探测者任何回声</text>
+  <text x="540" y="470" text-anchor="middle" font-size="12" font-style="italic" fill="#8A6D3B">门禁设计哲学：拒绝也要分"怎么拒"——对陌生人连"门后有人"都不告诉</text>
+
+  <!-- ══ 版本注 ══ -->
+  <text x="24" y="508" font-size="11.5" fill="#888">注：行号取自 AOSP main 分支源码（2026-12 拉取）；设备为 API 36 实机，栈帧行号（如 executeRequest:1118）与之略有出入，行为一致。</text>
+  <text x="24" y="530" font-size="11.5" fill="#888">源文件：services/core/java/com/android/server/wm/ActivityStarter.java（3650 行）· ActivityTaskSupervisor.java（3033 行）</text>
+</svg>
