@@ -145,6 +145,15 @@
             android:name=".c8.WindowLabActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".c9.ServiceLabActivity"
+            android:exported="false" />
+
+        <!-- E46：实验用本地服务（无 intent-filter，三方不可见） -->
+        <service
+            android:name=".c9.LoggedService"
+            android:exported="false" />
+
         <receiver
             android:name=".c5.MyAppWidgetProvider"
             android:exported="true">

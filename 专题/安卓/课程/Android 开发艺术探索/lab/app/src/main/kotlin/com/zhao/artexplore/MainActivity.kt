@@ -13,6 +13,7 @@ import com.zhao.artexplore.c5.RemoteViewsLabActivity
 import com.zhao.artexplore.c6.DrawableGalleryActivity
 import com.zhao.artexplore.c7.AnimationLabActivity
 import com.zhao.artexplore.c8.WindowLabActivity
+import com.zhao.artexplore.c9.ServiceLabActivity
 import com.zhao.artexplore.databinding.ActivityMainBinding
 
 /**
@@ -53,6 +54,9 @@ class MainActivity : Activity() {
     }
     binding.btnC8.setOnClickListener {
       startActivity(Intent(this, WindowLabActivity::class.java))
+    }
+    binding.btnC9.setOnClickListener {
+      startActivity(Intent(this, ServiceLabActivity::class.java))
     }
   }
 }

@@ -87,5 +87,12 @@
             android:layout_marginTop="8dp"
             android:text="第 8 章 · Window 与 WindowManager" />
 
+        <Button
+            android:id="@+id/btn_c9"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 9 章 · 四大组件工作过程" />
+
     </LinearLayout>
 </ScrollView>
