@@ -149,6 +149,11 @@
             android:name=".c9.ServiceLabActivity"
             android:exported="false" />
 
+        <!-- E47：广播实验台（接收器走动态注册，不需要 Manifest 条目） -->
+        <activity
+            android:name=".c9.BroadcastLabActivity"
+            android:exported="false" />
+
         <!-- E46：实验用本地服务（无 intent-filter，三方不可见） -->
         <service
             android:name=".c9.LoggedService"

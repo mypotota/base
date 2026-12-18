@@ -94,5 +94,12 @@
             android:layout_marginTop="8dp"
             android:text="第 9 章 · 四大组件工作过程" />
 
+        <Button
+            android:id="@+id/btn_c9b"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 9 章 · 广播实验台（E47）" />
+
     </LinearLayout>
 </ScrollView>

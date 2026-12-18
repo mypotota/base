@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="第 9 章 · 广播实验台"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="配合日志观察：adb logcat -s BroadcastLab LifeCycle"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="E47 · 动态注册专线三件套——注册时递给 AMS 的是 Binder 存根，广播沿专线逆行回到主线程，注销即拆线。"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tv_broadcast_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#F0EDE6"
+            android:fontFamily="monospace"
+            android:padding="12dp"
+            android:text="未开始"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_register_receiver"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="① 注册接收器（铺专线）" />
+
+        <Button
+            android:id="@+id/btn_send_broadcast"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="② sendBroadcast（TODO: onReceive）" />
+
+        <Button
+            android:id="@+id/btn_unregister_receiver"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="③ 注销接收器（拆专线）" />
+
+    </LinearLayout>
+</ScrollView>
