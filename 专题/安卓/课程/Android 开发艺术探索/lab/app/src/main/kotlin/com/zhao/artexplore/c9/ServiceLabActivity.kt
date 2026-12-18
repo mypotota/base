@@ -43,6 +43,9 @@ class ServiceLabActivity : LifecycleLogActivity() {
       //   · 点③后状态栏显示 Service 在主线程收到 ping；logcat -s ServiceLifeCycle 多一行 ping
       //
       // TODO("实现 onServiceConnected：强转 LocalBinder → getService → ping → updateStatus 回显")
+      val localBinder = binder as LoggedService.LocalBinder
+      val ping = localBinder.getService().ping("MainActivity")
+      updateStatus(ping)
     }
 
     override fun onServiceDisconnected(name: ComponentName?) {
