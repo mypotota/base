@@ -145,6 +145,7 @@ D/InterpLab: Overshoot t=700ms f=1.00   ← 平滑回弹并停在终点线（全
 ```
 
 - **实机踩坑沉淀（为什么只给轨道设 `clipChildren="false"` 还会被切半边？）**：`ViewGroup.clipChildren` 的真实语义是**"我绘制直接子 View 时，是否把子 View 裁剪在它自己的 bounds 内"**。橙点越出的是轨道 `container_interp` 的边界，而负责裁剪 `container_interp` 边界的是它的父容器（外层根 `LinearLayout`）。因此必须**轨道 + 外层根 `LinearLayout` 两级同时设 `android:clipChildren="false"`**，越界部分才能完整露出来。
+- **预期 vs 实测纠正①（Accelerate 的幂次）**：实验传的是 `AccelerateInterpolator(2f)`——直觉以为"factor=2 → t²"，但源码把 factor **翻倍当作指数**（`getInterpolation` 返回 `pow(input, 2 * mFactor)`），实际是 **t⁴**。逐帧像素测量（60fps，逐帧位置误差 <1px）：`t=100ms` 时 f≈0.00（0.143⁴≈0.0004，若 t² 应为 0.02）；`t=350ms` 时五球同刻位置 = **46 / 367 / 368 / 688 / 872 px**（加速/线性/S形/减速/Overshoot 峰值，理论值 46.1/367/368/687.9/872.7 全部吻合）。默认无参构造（factor=1）才是书里说的 2 次幂。另：逐帧 `currentPlayTime` 序列 `0,17,33,50,66,83…` 几乎精确落在 16.67ms 的 VSync 网格上——动画时间轴就是按帧驱动的。
 
 ### E39 · 自定义 TypeEvaluator（PointEvaluator 斜飞 + ArgbEvaluator 变色）
 
@@ -169,6 +170,7 @@ D/EvalLab: t=900ms fraction=1.00 point=Point(1017, 226) color=#E8B04B   (x/y ≈
 ```
 
 - **认知误区澄清**：虽然配了 S 形曲线的 `AccelerateDecelerateInterpolator`（首尾 100ms 仅推进 `0.03`，中间 100ms 推进 `0.18`），但由于 `PointEvaluator` 对 `x`、`y` 用同一个 `fraction` 做线性插值（$x = f \cdot X_{\max},\ y = f \cdot Y_{\max}$），任意时刻比值 `x / y ≈ 4.50` 恒定，因此**空间轨迹依然是笔直的对角线**，只是沿直线的飞行速度"先慢→中快→后慢"。若想飞出抛物线弧线，应修改**估值器**（例如令 $x$ 取 $f$、$y$ 取 $f^2$），而非换插值器。
+- **预期 vs 实测纠正②（颜色插值不在 sRGB！）**：按"逐通道 sRGB 直线插值"算 `fraction=0.41` 时的 R 通道应约为 `74 + 0.41×(232−74) ≈ 139`，实测却是 **163**（`#A38E89`），且三通道各自反推出的 fraction 不一致。翻源码（本机 `~/Library/Android/sdk/sources/android-36/android/animation/ArgbEvaluator.java:70–89`）真相大白：`ArgbEvaluator` 先把 sRGB 各通道 `pow(x, 2.2)` **解码到线性光空间**、在那里做直线插值、再 `pow(x, 1/2.2)` 编码回 sRGB——这样混色在视觉亮度上才均匀（sRGB 空间直插会让中间色偏暗）。有意思的是它的方法注释至今还写着 "Each channel is separately linearly interpolated"，指的是**线性光空间**而非 sRGB。动画之外，`GradientDrawable` 颜色过渡、Compose 的色彩插值也都是这个套路。
 
 ---
 
