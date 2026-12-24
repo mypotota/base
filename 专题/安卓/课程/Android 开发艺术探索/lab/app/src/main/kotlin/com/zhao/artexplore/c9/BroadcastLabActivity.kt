@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.Looper
 import android.util.Log
 import com.zhao.artexplore.c1.LifecycleLogActivity
 import com.zhao.artexplore.databinding.C9BroadcastLabBinding
@@ -26,26 +27,20 @@ class BroadcastLabActivity : LifecycleLogActivity() {
 
   private val receiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
-      // ════════════════════════ TODO() 位置留白 ════════════════════════
-      // 【输入/上下文】
-      //   · intent：发送方 sendBroadcast() 塞来的那个 Intent
-      //     （action = ACTION_PING，extra 里有一个 key 为 "token" 的字符串，值 "E47"）
-      //   · context：注意——这不是你的 Activity！动态接收器拿到的是 Application 环境的
-      //     ReceiverRestrictedContext（可以打印它的 javaClass 看看真身）
-      //
-      // 【思考方向 / 关键 API】
-      //   ① 取指纹：intent?.action / intent?.getStringExtra("token")
-      //   ② 线程证据（照抄 E46 LoggedService.ping() 的格式）：
-      //      Thread.currentThread().name
-      //      Looper.myLooper() == Looper.getMainLooper()
-      //   ③ 回显：updateStatus(...) 把结论打上屏，方便截图
-      //
-      // 【预期效果】
-      //   · 点②后 logcat -s BroadcastLab 出现
-      //     [onReceive] action=...BROADCAST_PING token=E47 thread=main 主线程=true
-      //   · ③注销后再点②：logcat 死寂、状态栏纹丝不动——专线已拆
-      //
-      TODO("实现 onReceive：提取 action/token → 打印 thread= 与 主线程= 证据 → updateStatus 回显")
+      // ① 取指纹：发送方塞进 Intent 的 action 与 token
+      val action = intent?.action
+      val token = intent?.getStringExtra("token")
+      // ② 线程证据：onReceive 到底在哪个线程被回调（格式照抄 E46 LoggedService.ping()）
+      val thread = Thread.currentThread().name
+      val onMain = Looper.myLooper() == Looper.getMainLooper()
+      // ③ 彩蛋：context 不是你的 Activity——打印真身看看
+      val ctx = context?.javaClass?.name
+      Log.d(TAG, "[onReceive] action=$action token=$token thread=$thread 主线程=$onMain context=$ctx")
+      updateStatus(
+        "[onReceive] action=${action?.substringAfterLast("action.")} token=$token\n" +
+          "thread=$thread 主线程=$onMain\n" +
+          "context=$ctx"
+      )
     }
   }
 
