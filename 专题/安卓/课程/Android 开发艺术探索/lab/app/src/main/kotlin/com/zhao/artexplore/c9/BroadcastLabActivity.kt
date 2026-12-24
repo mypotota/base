@@ -63,8 +63,16 @@ class BroadcastLabActivity : LifecycleLogActivity() {
     }
 
     binding.btnSendBroadcast.setOnClickListener {
+      // 坑对照：只有 action 的隐式广播。Android 14+ 上对 NOT_EXPORTED 动态接收器是"死信"——
+      // AMS 匹配得到却静默跳过投递，无异常、无日志（实机 Android 17 首跑实测）。
       sendBroadcast(Intent(ACTION_PING).putExtra("token", "E47"))
-      updateStatus("已发广播（logcat：onReceive 来了吗？哪个线程？）")
+      updateStatus("已发【隐式】广播（logcat：onReceive 来了吗？）")
+    }
+
+    binding.btnSendExplicit.setOnClickListener {
+      // 正解：setPackage 把广播限定到本 App——NOT_EXPORTED 接收器要求的"看得见发件人"。
+      sendBroadcast(Intent(ACTION_PING).setPackage(packageName).putExtra("token", "E47"))
+      updateStatus("已发【显式包名】广播（logcat：onReceive 来了吗？）")
     }
 
     binding.btnUnregisterReceiver.setOnClickListener {

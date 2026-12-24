@@ -54,7 +54,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="② sendBroadcast（TODO: onReceive）" />
+            android:text="② 隐式广播（只有 action）——坑对照" />
+
+        <Button
+            android:id="@+id/btn_send_explicit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="②′ 显式包名广播（setPackage）——正解" />
 
         <Button
             android:id="@+id/btn_unregister_receiver"
