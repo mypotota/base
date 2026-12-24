@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="第 9 章 · ContentProvider 实验台"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="E48 · 四件套 CRUD（BookProvider / books.db / content://com.zhao.artexplore.provider/book）。adb logcat -s BookProvider ContentProviderLab 看线程证据。"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_cp_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="#F3F4F6"
+            android:padding="10dp"
+            android:text="先赌再点"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_cp_insert"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="① 插入 3 本（insert ×3）" />
+
+        <Button
+            android:id="@+id/btn_cp_query"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="② 查询全部（query，_id 倒序）" />
+
+        <Button
+            android:id="@+id/btn_cp_update"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="③ 改名（update）" />
+
+        <Button
+            android:id="@+id/btn_cp_delete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="④ 删最早一本（delete）" />
+
+    </LinearLayout>
+</ScrollView>

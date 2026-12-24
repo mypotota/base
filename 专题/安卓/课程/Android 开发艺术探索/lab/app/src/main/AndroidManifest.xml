@@ -154,6 +154,18 @@
             android:name=".c9.BroadcastLabActivity"
             android:exported="false" />
 
+        <!-- E48：E48 实验台（四大组件最后一员） -->
+        <activity
+            android:name=".c9.ContentProviderLabActivity"
+            android:exported="false" />
+
+        <!-- E48：自定义提供器——exported=false 仅本 App 可见；authority 即门牌号。
+             类加载发生在进程装配阶段（早于 Application.onCreate），onCreate 亦然 -->
+        <provider
+            android:name=".c9.BookProvider"
+            android:authorities="com.zhao.artexplore.provider"
+            android:exported="false" />
+
         <!-- E46：实验用本地服务（无 intent-filter，三方不可见） -->
         <service
             android:name=".c9.LoggedService"
