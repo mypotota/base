@@ -16,7 +16,7 @@
 | 08 | 第6章 | [Drawable](08-Drawable.md) | 各类 Drawable 分类解析、自定义 Drawable | 已完成（E33~E35 实测通过：XML 家族渲染/selector 状态机/level 驱动/自定义 PieDrawable 契约） |
 | 09 | 第7章 | [Android 动画](09-Android动画.md) | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 已完成（E36~E40 全实测通过：热区陷阱/属性动画三套路/插值估值流水线/AOSP源码与无限动画泄漏修复闭环） |
 | 10 | 第8章 | [Window 与 WindowManager](10-Window与WindowManager.md) | Window 体系、WindowManager 添加 View、Window 类型与权限 | 已完成（E41~E43 实测通过：三权分立/类型门禁/token 出生证明；子窗口 Panel 等按概念掌握未建实验） |
-| 11 | 第9章 | [四大组件工作过程](11-四大组件工作过程.md) | Activity/Service/BroadcastReceiver/ContentProvider 的工作原理 | 进行中（E44 四箭头 + E45 Intent 指纹 + 门禁源码走读 + E46 Service 双链四赌 + E47 广播专线三件套已验收：隐式死信/context 真身双纠正；余 9.4 内容提供器） |
+| 11 | 第9章 | [四大组件工作过程](11-四大组件工作过程.md) | Activity/Service/BroadcastReceiver/ContentProvider 的工作原理 | ✅ 已完成（E44~E48 全实机验收：四箭头时序 / Intent 指纹+门禁走读 / Service 双链 / 广播专线三件套（隐式死信+context 真身双纠正）/ Provider CRUD（同进程主线程直调纠正）——2026-12-24 收官） |
 | 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | 未开始 |
 | 13 | 第11章 | 线程和线程池 | AsyncTask、HandlerThread、IntentService、ThreadPoolExecutor 参数详解 | 未开始 |
 | 14 | 第12章 | Bitmap 加载和 Cache | Bitmap 高效加载、LruCache/DiskLruCache、图片三级缓存 | 未开始 |

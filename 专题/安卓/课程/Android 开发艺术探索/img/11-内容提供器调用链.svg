@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="400" viewBox="0 0 560 400">
+  <rect width="560" height="400" fill="#FBFAF7"/>
+  <text x="280" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#333" font-family="PingFang SC, sans-serif">ContentProvider 调用链：门牌号是唯一契约，对象引用从不跨进程</text>
+
+  <!-- 调用方进程 -->
+  <rect x="24" y="52" width="230" height="130" rx="10" fill="#EAF1FB" stroke="#4A6FA5" stroke-width="1.5"/>
+  <text x="139" y="72" text-anchor="middle" font-size="13" font-weight="bold" fill="#4A6FA5" font-family="PingFang SC, sans-serif">调用方 App 进程</text>
+  <rect x="40" y="84" width="198" height="30" rx="6" fill="#FFFFFF" stroke="#4A6FA5"/>
+  <text x="139" y="104" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">Activity：contentResolver.insert(BOOK_URI)</text>
+  <rect x="40" y="122" width="198" height="26" rx="6" fill="#FFFFFF" stroke="#4A6FA5"/>
+  <text x="139" y="140" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">ContentResolver → ActivityThread.acquireProvider</text>
+  <text x="139" y="168" text-anchor="middle" font-size="11" fill="#777" font-family="PingFang SC, sans-serif">只认 content:// 门牌号，不见对象</text>
+
+  <!-- AMS -->
+  <rect x="165" y="210" width="230" height="64" rx="10" fill="#FDF3E3" stroke="#C98A2D" stroke-width="1.5"/>
+  <text x="280" y="232" text-anchor="middle" font-size="13" font-weight="bold" fill="#C98A2D" font-family="PingFang SC, sans-serif">AMS（system_server）</text>
+  <text x="280" y="252" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">① 装配期：installContentProviders 登记</text>
+  <text x="280" y="268" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">② 调用时：按 authority 发放 Transport 句柄</text>
+
+  <!-- 提供方进程 -->
+  <rect x="306" y="52" width="230" height="130" rx="10" fill="#EAF7EF" stroke="#27AE60" stroke-width="1.5"/>
+  <text x="421" y="72" text-anchor="middle" font-size="13" font-weight="bold" fill="#27AE60" font-family="PingFang SC, sans-serif">提供方 App 进程</text>
+  <rect x="322" y="84" width="198" height="30" rx="6" fill="#FFFFFF" stroke="#27AE60"/>
+  <text x="421" y="104" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">Transport(IContentProvider 存根)</text>
+  <rect x="322" y="122" width="198" height="26" rx="6" fill="#FFFFFF" stroke="#27AE60"/>
+  <text x="421" y="140" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">BookProvider.insert/query → SQLite</text>
+  <text x="421" y="168" text-anchor="middle" font-size="11" fill="#777" font-family="PingFang SC, sans-serif">类加载与 onCreate 发生在装配期（早于一切界面）</text>
+
+  <!-- 同进程直调箭头 -->
+  <path d="M 139 114 L 139 44 L 421 44 L 421 84" fill="none" stroke="#27AE60" stroke-width="2"/>
+  <text x="280" y="38" text-anchor="middle" font-size="12" font-weight="bold" fill="#27AE60" font-family="PingFang SC, sans-serif">同进程：acquireProvider 直接拿本地 Transport——主线程直调（E48 实测 thread=main）</text>
+
+  <!-- 跨进程路径箭头：调用方 → AMS → 提供方 -->
+  <path d="M 139 182 L 139 242 L 165 242" fill="none" stroke="#C98A2D" stroke-width="2" stroke-dasharray="5,4"/>
+  <path d="M 395 242 L 421 242 L 421 182" fill="none" stroke="#C98A2D" stroke-width="2" stroke-dasharray="5,4"/>
+  <text x="280" y="300" text-anchor="middle" font-size="12" font-weight="bold" fill="#C98A2D" font-family="PingFang SC, sans-serif">跨进程：AMS 牵线 → 拿到的是 Binder 代理 → CRUD 落在目标进程的 Binder 线程池</text>
+
+  <!-- 结论条 -->
+  <rect x="60" y="318" width="440" height="52" rx="10" fill="#F3E8FF" stroke="#8E44AD" stroke-width="1.5"/>
+  <text x="280" y="340" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#8E44AD" font-family="PingFang SC, sans-serif">两条路，同一个 Provider；线程落点由"调用方在哪"决定</text>
+  <text x="280" y="358" text-anchor="middle" font-size="12" fill="#333" font-family="PingFang SC, sans-serif">书 9.4 说"CRUD 在 Binder 线程池"= 跨进程视角；同进程实测为主线程直调</text>
+</svg>
