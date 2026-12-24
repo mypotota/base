@@ -169,6 +169,11 @@
             android:name=".c10.E51IntentService"
             android:exported="false" />
 
+        <!-- E52：Handler 延迟消息内存泄漏实验页 -->
+        <activity
+            android:name=".c10.HandlerLeakLabActivity"
+            android:exported="false" />
+
         <!-- E48：自定义提供器——exported=false 仅本 App 可见；authority 即门牌号。
              类加载发生在进程装配阶段（早于 Application.onCreate），onCreate 亦然 -->
         <provider

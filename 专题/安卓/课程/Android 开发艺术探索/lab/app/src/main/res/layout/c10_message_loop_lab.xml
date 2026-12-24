@@ -112,5 +112,12 @@
             android:layout_marginTop="6dp"
             android:text="⑨ IntentService 连发 3 个 intent（串行+自动退役）" />
 
+        <Button
+            android:id="@+id/btn_e52"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑩ 打开 E52 泄漏实验页（埋雷→退出→验尸）" />
+
     </LinearLayout>
 </ScrollView>

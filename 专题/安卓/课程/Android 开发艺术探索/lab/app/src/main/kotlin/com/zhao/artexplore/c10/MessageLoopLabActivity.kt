@@ -165,6 +165,11 @@ class MessageLoopLabActivity : LifecycleLogActivity() {
       }
       updateStatus("已连发 3 个 intent——logcat 看串行顺序 + onDestroy 自动退役时机")
     }
+
+    // ⑩ 打开 E52 泄漏实验页：埋雷 → 退出 → 重进 → 验尸
+    binding.btnE52.setOnClickListener {
+      startActivity(Intent(this, HandlerLeakLabActivity::class.java))
+    }
   }
 
   override fun onDestroy() {
