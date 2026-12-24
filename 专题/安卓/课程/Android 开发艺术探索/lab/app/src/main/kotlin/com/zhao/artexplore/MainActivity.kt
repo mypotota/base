@@ -14,6 +14,7 @@ import com.zhao.artexplore.c6.DrawableGalleryActivity
 import com.zhao.artexplore.c7.AnimationLabActivity
 import com.zhao.artexplore.c8.WindowLabActivity
 import com.zhao.artexplore.c10.MessageLoopLabActivity
+import com.zhao.artexplore.c11.ThreadLabActivity
 import com.zhao.artexplore.c9.BroadcastLabActivity
 import com.zhao.artexplore.c9.ContentProviderLabActivity
 import com.zhao.artexplore.c9.ServiceLabActivity
@@ -69,6 +70,9 @@ class MainActivity : Activity() {
     }
     binding.btnC10.setOnClickListener {
       startActivity(Intent(this, MessageLoopLabActivity::class.java))
+    }
+    binding.btnC11.setOnClickListener {
+      startActivity(Intent(this, ThreadLabActivity::class.java))
     }
   }
 }
