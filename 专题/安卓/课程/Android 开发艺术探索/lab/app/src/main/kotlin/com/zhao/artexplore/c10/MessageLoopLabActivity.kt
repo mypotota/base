@@ -1,5 +1,6 @@
 package com.zhao.artexplore.c10
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -9,6 +10,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.zhao.artexplore.c1.LifecycleLogActivity
 import com.zhao.artexplore.databinding.C10MessageLoopLabBinding
+import kotlin.concurrent.thread
 
 /**
  * 第 10 章 · 消息循环实验台。
@@ -108,6 +110,60 @@ class MessageLoopLabActivity : LifecycleLogActivity() {
     binding.btnIdleSecond.setOnClickListener {
       mainHandler.post { Log.d("IdleLab", "[手动消息] 执行") }
       updateStatus("已发一条手动消息——队列空后 true-idle 应再次触发（保活实锤？）")
+    }
+
+    // ⑦ 裸 Thread×3 抢跑：同批任务（0最慢450ms/1中300ms/2最快150ms），完成顺序？
+    binding.btnNakedThreads.setOnClickListener {
+      val t0 = SystemClock.uptimeMillis()
+      repeat(3) { i ->
+        val cost = ((3 - i) * 150).toLong()
+        thread {
+          Log.d(
+            TAG,
+            "[裸#$i] 开始 +${SystemClock.uptimeMillis() - t0}ms 耗时=${cost}ms " +
+              "thread=${Thread.currentThread().name}",
+          )
+          SystemClock.sleep(cost)
+          Log.d(TAG, "[裸#$i] 完成 +${SystemClock.uptimeMillis() - t0}ms")
+        }
+      }
+      updateStatus("裸 Thread×3 已抢跑——logcat 看完成顺序：0,1,2 还是 2,1,0？")
+    }
+
+    // ⑧ HandlerThread 排队串行：同批任务投给一个常驻队列线程——顺序还乱吗？
+    binding.btnSerialQueue.setOnClickListener {
+      val t0 = SystemClock.uptimeMillis()
+      val ht = HandlerThread("E51Worker").apply { start() }
+      val h = Handler(ht.looper)
+      repeat(3) { i ->
+        val cost = ((3 - i) * 150).toLong()
+        h.post {
+          Log.d(
+            TAG,
+            "[队列#$i] 开始 +${SystemClock.uptimeMillis() - t0}ms 耗时=${cost}ms " +
+              "thread=${Thread.currentThread().name}",
+          )
+          SystemClock.sleep(cost)
+          Log.d(TAG, "[队列#$i] 完成 +${SystemClock.uptimeMillis() - t0}ms")
+          if (i == 2) {
+            Log.d(TAG, "[队列] 最后一个任务完成，quitSafely 退役")
+            ht.quitSafely()
+          }
+        }
+      }
+      updateStatus("3 个任务已入队 HandlerThread——开始/完成顺序分别是什么？")
+    }
+
+    // ⑨ IntentService 连发 3 个 intent：串行 + 全部处理完自动 onDestroy
+    binding.btnIntentService.setOnClickListener {
+      repeat(3) { i ->
+        startService(
+          Intent(this, E51IntentService::class.java)
+            .putExtra(E51IntentService.EXTRA_NO, i)
+            .putExtra(E51IntentService.EXTRA_COST, (3 - i) * 150),
+        )
+      }
+      updateStatus("已连发 3 个 intent——logcat 看串行顺序 + onDestroy 自动退役时机")
     }
   }
 

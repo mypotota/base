@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 620" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="620" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">E51 实测时间线：同样的 3 个任务（450/300/150ms），三种后台形态</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">任务顺序固定为 投递0→1→2，任务0最慢——看「完成顺序」怎么变（2026-12-24 真机 Android 17）</text>
+
+  <!-- ═══ ⑦ 裸 Thread ═══ -->
+  <text x="30" y="106" font-size="14" font-weight="bold" fill="#D95B5B">⑦ 裸 Thread×3</text>
+  <text x="30" y="124" font-size="11" fill="#B24343">三个线程 +0ms 同时起跑</text>
+  <g font-size="10.5" fill="#3A3833">
+    <text x="118" y="152" text-anchor="end">Thread-2（450ms）</text>
+    <rect x="122" y="140" width="324" height="18" rx="4" fill="#F6C6C6" stroke="#D95B5B"/>
+    <text x="130" y="153" fill="#B24343">#0 起跑</text>
+    <text x="452" y="153" fill="#B24343">完成 +450ms ◀ 最后</text>
+    <text x="118" y="182" text-anchor="end">Thread-3（300ms）</text>
+    <rect x="122" y="170" width="216" height="18" rx="4" fill="#F6C6C6" stroke="#D95B5B"/>
+    <text x="344" y="183" fill="#B24343">完成 +300ms</text>
+    <text x="118" y="212" text-anchor="end">Thread-4（150ms）</text>
+    <rect x="122" y="200" width="108" height="18" rx="4" fill="#F6C6C6" stroke="#D95B5B"/>
+    <text x="236" y="213" fill="#B24343">完成 +151ms ◀ 最快</text>
+  </g>
+  <g stroke="#B8B4AC" stroke-dasharray="3,3">
+    <line x1="122" y1="132" x2="122" y2="222"/><line x1="446" y1="132" x2="446" y2="222"/>
+  </g>
+  <rect x="122" y="236" width="420" height="26" rx="6" fill="#FDF6F6" stroke="#E5C8C8"/>
+  <text x="132" y="253" font-size="12" fill="#B24343" font-weight="bold">完成顺序 ②→①→③ 倒序：先点的最后完——「抢跑」，不是「排队」</text>
+
+  <!-- ═══ ⑧ HandlerThread ═══ -->
+  <text x="30" y="298" font-size="14" font-weight="bold" fill="#4A90D9">⑧ HandlerThread</text>
+  <text x="30" y="316" font-size="11" fill="#2F6FB4">全部跑在同一个 E51Worker 上</text>
+  <g font-size="10.5" fill="#3A3833">
+    <text x="118" y="344" text-anchor="end">E51Worker</text>
+    <rect x="122" y="332" width="272" height="18" rx="4" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="130" y="345" fill="#2F6FB4">#0 1→452ms</text>
+    <rect x="396" y="332" width="180" height="18" rx="4" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="404" y="345" fill="#2F6FB4">#1 452→752ms</text>
+    <rect x="578" y="332" width="90" height="18" rx="4" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="586" y="345" fill="#2F6FB4">#2 →903</text>
+    <line x1="670" y1="324" x2="670" y2="356" stroke="#B24343" stroke-width="2"/>
+    <text x="676" y="336" font-size="10.5" fill="#B24343">quitSafely</text>
+  </g>
+  <g stroke="#B8B4AC" stroke-dasharray="3,3">
+    <line x1="122" y1="324" x2="122" y2="356"/><line x1="394" y1="324" x2="394" y2="356"/><line x1="576" y1="324" x2="576" y2="356"/>
+  </g>
+  <rect x="122" y="366" width="420" height="26" rx="6" fill="#F3F7FD" stroke="#C8D8EE"/>
+  <text x="132" y="383" font-size="12" fill="#2F6FB4" font-weight="bold">开始顺序 = 完成顺序 = 0,1,2：队头最慢的任务先占坑，后面全部等它</text>
+
+  <!-- ═══ ⑨ IntentService ═══ -->
+  <text x="30" y="428" font-size="14" font-weight="bold" fill="#5B9B6D">⑨ IntentService</text>
+  <text x="30" y="446" font-size="11" fill="#3E7D4C">onHandleIntent 跑在内部 IntentService[E51Worker] 上</text>
+  <g font-size="10.5" fill="#3A3833">
+    <text x="118" y="474" text-anchor="end">E51Worker</text>
+    <rect x="122" y="462" width="262" height="18" rx="4" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="130" y="475" fill="#3E7D4C">#0 7→457ms</text>
+    <rect x="386" y="462" width="178" height="18" rx="4" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="394" y="475" fill="#3E7D4C">#1 457→758ms</text>
+    <rect x="566" y="462" width="90" height="18" rx="4" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="574" y="475" fill="#3E7D4C">#2 →909</text>
+    <line x1="674" y1="454" x2="674" y2="486" stroke="#B24343" stroke-width="2"/>
+    <text x="680" y="466" font-size="10.5" fill="#B24343">onDestroy</text>
+    <text x="680" y="480" font-size="10.5" fill="#B24343">+912ms 自动退役</text>
+  </g>
+  <g stroke="#B8B4AC" stroke-dasharray="3,3">
+    <line x1="122" y1="454" x2="122" y2="486"/><line x1="384" y1="454" x2="384" y2="486"/><line x1="564" y1="454" x2="564" y2="486"/>
+  </g>
+  <rect x="122" y="496" width="460" height="26" rx="6" fill="#F3FAF4" stroke="#C8E2CE"/>
+  <text x="132" y="513" font-size="12" fill="#3E7D4C" font-weight="bold">串行同 ⑧，额外白送：最后一个 startId 的 stopSelf 生效 → 3ms 后 onDestroy，干完就走</text>
+
+  <!-- 时间轴 -->
+  <g font-size="10" fill="#8A867E">
+    <line x1="122" y1="546" x2="842" y2="546" stroke="#B8B4AC"/>
+    <g text-anchor="middle">
+      <text x="122" y="562">0</text><text x="227" y="562">150</text><text x="332" y="562">300</text><text x="437" y="562">450</text>
+      <text x="542" y="562">600</text><text x="647" y="562">750</text><text x="752" y="562">900</text><text x="842" y="562">1050ms</text>
+    </g>
+  </g>
+  <rect x="122" y="580" width="700" height="26" rx="6" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="136" y="597" font-size="12" fill="#3A3833">一个观点：⑧⑨ 的串行曲线一模一样——IntentService 只是「Service 生命周期外壳」套在 HandlerThread 上</text>
+</svg>
