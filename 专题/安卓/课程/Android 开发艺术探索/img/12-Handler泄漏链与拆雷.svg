@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 580" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="580" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">E52：延迟消息泄漏链解剖与验尸裁决（2026-12-24 真机 Android 17）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">页面 onDestroy ≠ 对象可回收——引用链还活着，GC 就只能绕道走</text>
+
+  <!-- ═══ Panel 1：泄漏链 ═══ -->
+  <rect x="28" y="76" width="500" height="230" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#D95B5B">泄漏链（危险组 · 实例#1）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="48" y="118" width="110" height="30" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="103" y="137" text-anchor="middle">主线程 Looper</text>
+    <path d="M158 133 L178 133" stroke="#D95B5B" marker-end="url(#arrR)"/>
+    <rect x="180" y="118" width="110" height="30" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="235" y="137" text-anchor="middle">MessageQueue</text>
+    <path d="M290 133 L310 133" stroke="#D95B5B" marker-end="url(#arrR)"/>
+    <rect x="312" y="118" width="100" height="30" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="362" y="137" text-anchor="middle">Message(60s)</text>
+    <text x="362" y="164" text-anchor="middle" fill="#B24343" font-size="10">target=Handler</text>
+    <path d="M362 168 L362 186" stroke="#D95B5B" marker-end="url(#arrR)"/>
+    <rect x="312" y="188" width="100" height="30" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="362" y="207" text-anchor="middle">非静态 Handler</text>
+    <text x="362" y="234" text-anchor="middle" fill="#B24343" font-size="10">匿名对象隐式持外类</text>
+    <path d="M312 203 L282 203" stroke="#D95B5B" marker-end="url(#arrR)"/>
+    <rect x="150" y="188" width="130" height="30" rx="6" fill="#F6C6C6" stroke="#B24343" stroke-width="1.5"/>
+    <text x="215" y="207" text-anchor="middle" font-weight="bold" fill="#B24343">this@Activity#1</text>
+    <text x="215" y="234" text-anchor="middle" fill="#8A5A5A" font-size="10">已 onDestroy + 2MB payload</text>
+  </g>
+  <rect x="48" y="256" width="460" height="38" rx="6" fill="#FDF6F6" stroke="#E5C8C8"/>
+  <text x="58" y="272" font-size="12" fill="#B24343" font-weight="bold">验尸：GC×2 后 WeakReference.get() ≠ null——消息不死，页面不灭</text>
+  <text x="58" y="288" font-size="11" fill="#8A5A5A">60s 内 Message 强引用 Handler → Handler 强引用已销毁的 Activity#1</text>
+
+  <!-- ═══ Panel 2：拆雷双环 ═══ -->
+  <rect x="548" y="76" width="304" height="230" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="568" y="102" font-size="14" font-weight="bold" fill="#5B9B6D">拆雷双环（任选其一或都上）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="568" y="118" width="264" height="52" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="578" y="138" font-weight="bold" fill="#3E7D4C">环A：onDestroy 里 removeCallbacksAndMessages(null)</text>
+    <text x="578" y="155" fill="#3E6B4A">把消息从队列摘掉——链即刻断，不用等 GC</text>
+    <rect x="568" y="182" width="264" height="52" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="578" y="202" font-weight="bold" fill="#3E7D4C">环B：Handler 改静态类 + WeakReference&lt;Activity&gt;</text>
+    <text x="578" y="219" fill="#3E6B4A">消息压队也只握弱引用（E52 安全组实测已回收✔）</text>
+    <text x="568" y="258" font-size="10.5" fill="#8A867E">注意：安全组 lambda 只捕获局部 Int——若顺手引用外类</text>
+    <text x="568" y="274" font-size="10.5" fill="#8A867E">成员，Message.callback→Activity 构成第二条链</text>
+    <text x="568" y="294" font-size="12" fill="#5B9B6D" font-weight="bold">第三道保险：LeakCanary 自动巡检</text>
+  </g>
+
+  <!-- ═══ Panel 3：验尸裁决 ═══ -->
+  <rect x="28" y="322" width="500" height="180" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="348" font-size="14" font-weight="bold" fill="#4A90D9">验尸裁决（Runtime.gc ×2 + WeakReference 清点）</text>
+  <g font-size="12" fill="#3A3833">
+    <rect x="48" y="366" width="220" height="60" rx="8" fill="#FBE3E3" stroke="#B24343" stroke-width="1.5"/>
+    <text x="158" y="388" text-anchor="middle" font-weight="bold" fill="#B24343">危险#1 仍存活·泄漏</text>
+    <text x="158" y="406" text-anchor="middle" fill="#8A5A5A">存活 1/1（已销毁状态）</text>
+    <text x="158" y="421" text-anchor="middle" fill="#8A5A5A" font-size="10">泄漏链未断 → 2MB payload 陪葬</text>
+    <rect x="288" y="366" width="220" height="60" rx="8" fill="#E7F2E9" stroke="#3E7D4C" stroke-width="1.5"/>
+    <text x="398" y="388" text-anchor="middle" font-weight="bold" fill="#3E7D4C">安全#1 已回收✔</text>
+    <text x="398" y="406" text-anchor="middle" fill="#3E6B4A">存活 0/1 —— WeakReference 已置空</text>
+    <text x="398" y="421" text-anchor="middle" fill="#3E6B4A" font-size="10">消息仍压队 60s，但 Handler 不握页面</text>
+    <text x="48" y="452" font-size="11" fill="#8A867E">同一时刻：两组消息都还在主线程队列里等 60s——差异只在 Handler 持不持有 Activity</text>
+    <text x="48" y="470" font-size="11" fill="#8A867E">日志：危险#1 onDestroy 后 60s 消息到点仍执行；安全组 Handler 到点报告 Activity存活=false</text>
+    <text x="48" y="488" font-size="11" fill="#8A867E">对比时间线：埋雷 15:59:14 → onDestroy 15:59:15 → 验尸 15:59:36（GC 两次）</text>
+  </g>
+
+  <!-- ═══ 对照组污染陷阱 ═══ -->
+  <rect x="548" y="322" width="304" height="180" rx="10" fill="#FFF9EC" stroke="#E8A34C"/>
+  <text x="568" y="348" font-size="14" font-weight="bold" fill="#B27A2E">⚠ 实验设计陷阱：对照组污染</text>
+  <g font-size="11" fill="#6B5A3A">
+    <text x="568" y="372">第一次设计：①②埋在同一个实例上</text>
+    <text x="568" y="392">→ 危险组 Handler 把实例锁死</text>
+    <text x="568" y="412">→ 安全组 WeakReference 指向同一对象</text>
+    <text x="568" y="432">→ 误诊"安全组也泄漏"（验尸 1/1 存活）</text>
+    <text x="568" y="456" fill="#B27A2E" font-weight="bold">修正：①②必须分离实例（①自动 finish</text>
+    <text x="568" y="476" fill="#B27A2E" font-weight="bold">+ 开新页）→ 对照组立即恢复正常</text>
+    <text x="568" y="500" font-size="10.5" fill="#8A867E">教训：实验组的一条泄漏链，</text>
+  </g>
+  <text x="568" y="516" font-size="10.5" fill="#8A867E">会天然污染整个对照组的 GC 判定</text>
+
+  <text x="440" y="545" text-anchor="middle" font-size="12" fill="#8A867E">结语：泄漏诊断的正确姿势 = WeakReference 探针 + 对照组隔离 + 敢于怀疑自己的实验设计</text>
+</svg>
