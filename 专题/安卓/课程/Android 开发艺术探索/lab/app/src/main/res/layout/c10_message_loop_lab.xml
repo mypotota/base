@@ -54,5 +54,34 @@
             android:layout_marginTop="6dp"
             android:text="③ quitSafely 后再 post（死线程投递）" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="E50 · IdleHandler：队列「空闲」的定义"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_idle_basic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="④ false-idle + 连发 3 条消息（触发顺序）" />
+
+        <Button
+            android:id="@+id/btn_idle_delayed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑤ postDelayed 800ms + true-idle（触发时刻）" />
+
+        <Button
+            android:id="@+id/btn_idle_second"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑥ 手动消息制造第二段空闲（true 保活？）" />
+
     </LinearLayout>
 </ScrollView>

@@ -17,7 +17,7 @@
 | 09 | 第7章 | [Android 动画](09-Android动画.md) | View 动画、帧动画、属性动画、插值器与估值器、动画实践建议 | 已完成（E36~E40 全实测通过：热区陷阱/属性动画三套路/插值估值流水线/AOSP源码与无限动画泄漏修复闭环） |
 | 10 | 第8章 | [Window 与 WindowManager](10-Window与WindowManager.md) | Window 体系、WindowManager 添加 View、Window 类型与权限 | 已完成（E41~E43 实测通过：三权分立/类型门禁/token 出生证明；子窗口 Panel 等按概念掌握未建实验） |
 | 11 | 第9章 | [四大组件工作过程](11-四大组件工作过程.md) | Activity/Service/BroadcastReceiver/ContentProvider 的工作原理 | ✅ 已完成（E44~E48 全实机验收：四箭头时序 / Intent 指纹+门禁走读 / Service 双链 / 广播专线三件套（隐式死信+context 真身双纠正）/ Provider CRUD（同进程主线程直调纠正）——2026-12-24 收官） |
-| 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | 进行中（E49 串行性+死循环≠ANR+HandlerThread/死线程投递已验收；余 E50 IdleHandler / E51 HandlerThread·IntentService 取舍 / E52 延迟消息泄漏） |
+| 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | 进行中（E49 串行性+死循环≠ANR+死线程投递、E50 IdleHandler「空闲」定义+保活轰炸均已验收；余 E51 HandlerThread·IntentService 取舍 / E52 延迟消息泄漏） |
 | 13 | 第11章 | 线程和线程池 | AsyncTask、HandlerThread、IntentService、ThreadPoolExecutor 参数详解 | 未开始 |
 | 14 | 第12章 | Bitmap 加载和 Cache | Bitmap 高效加载、LruCache/DiskLruCache、图片三级缓存 | 未开始 |
 | 15 | 第13章 | 综合技术 | 典型开源库选型思路（图片/网络/异步/依赖注入） | 未开始 |

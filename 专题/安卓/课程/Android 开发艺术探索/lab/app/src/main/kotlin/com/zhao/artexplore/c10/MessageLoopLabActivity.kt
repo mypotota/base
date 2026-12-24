@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.MessageQueue
 import android.os.SystemClock
 import android.util.Log
 import com.zhao.artexplore.c1.LifecycleLogActivity
@@ -26,6 +27,8 @@ class MessageLoopLabActivity : LifecycleLogActivity() {
   private val mainHandler = Handler(Looper.getMainLooper())
   private var worker: HandlerThread? = null
   private var workerHandler: Handler? = null
+  private var idleCount = 0
+  private var tIdle0 = 0L
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -76,6 +79,36 @@ class MessageLoopLabActivity : LifecycleLogActivity() {
       "先赌三件事再点：\n· ①里轻消息何时执行？会弹 ANR 吗？\n" +
         "· ②的消息跑在哪个线程？\n· ③quit 后再 post：崩溃 / 静默 / 日志三选一？"
     )
+
+    // ④ IdleHandler 时机对照：false-idle + 连发 3 条无延时消息——触发顺序？
+    binding.btnIdleBasic.setOnClickListener {
+      val idle = MessageQueue.IdleHandler {
+        Log.d("IdleLab", "[idle#false] 触发 thread=${Thread.currentThread().name}")
+        false // 用完即移除
+      }
+      mainHandler.looper.queue.addIdleHandler(idle)
+      repeat(3) { i -> mainHandler.post { Log.d("IdleLab", "[消息$i] 执行") } }
+      updateStatus("已注册 false-idle + 连发 3 条消息——idle 在何时触发？（logcat 顺序）")
+    }
+
+    // ⑤ delayed 消息压队 + true-idle：idle 是"队列空"还是"此刻没事干"？
+    binding.btnIdleDelayed.setOnClickListener {
+      idleCount = 0
+      tIdle0 = SystemClock.uptimeMillis()
+      mainHandler.looper.queue.addIdleHandler {
+        idleCount++
+        Log.d("IdleLab", "[idle#true#$idleCount] 触发 +${SystemClock.uptimeMillis() - tIdle0}ms")
+        true // 保活：下次空闲还会再触发
+      }
+      mainHandler.postDelayed({ Log.d("IdleLab", "[delayed 800ms] 执行") }, 800)
+      updateStatus("已注册 true-idle + postDelayed(800ms)——idle 立刻触发还是 800ms 后？")
+    }
+
+    // ⑥ 制造第二段空闲：验证 true-idle 的保活特性
+    binding.btnIdleSecond.setOnClickListener {
+      mainHandler.post { Log.d("IdleLab", "[手动消息] 执行") }
+      updateStatus("已发一条手动消息——队列空后 true-idle 应再次触发（保活实锤？）")
+    }
   }
 
   override fun onDestroy() {
