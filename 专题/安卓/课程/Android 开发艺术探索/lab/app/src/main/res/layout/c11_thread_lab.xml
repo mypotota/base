@@ -55,5 +55,34 @@
             android:layout_marginTop="6dp"
             android:text="② executeOnExecutor(线程池)×3（质变对照）" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="E54 · ThreadPoolExecutor：调度规则与拒绝策略"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_pool_rules"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="③ 调度规则：core=2/max=4/queue=3 提交 7 个" />
+
+        <Button
+            android:id="@+id/btn_pool_abort"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="④ 第 8 个任务的下场（默认 AbortPolicy）" />
+
+        <Button
+            android:id="@+id/btn_pool_caller"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑤ CallerRunsPolicy：谁替第 8 个代跑？" />
+
     </LinearLayout>
 </ScrollView>

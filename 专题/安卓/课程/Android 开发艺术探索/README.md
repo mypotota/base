@@ -18,7 +18,7 @@
 | 10 | 第8章 | [Window 与 WindowManager](10-Window与WindowManager.md) | Window 体系、WindowManager 添加 View、Window 类型与权限 | 已完成（E41~E43 实测通过：三权分立/类型门禁/token 出生证明；子窗口 Panel 等按概念掌握未建实验） |
 | 11 | 第9章 | [四大组件工作过程](11-四大组件工作过程.md) | Activity/Service/BroadcastReceiver/ContentProvider 的工作原理 | ✅ 已完成（E44~E48 全实机验收：四箭头时序 / Intent 指纹+门禁走读 / Service 双链 / 广播专线三件套（隐式死信+context 真身双纠正）/ Provider CRUD（同进程主线程直调纠正）——2026-12-24 收官） |
 | 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | ✅ 已完成（E49 串行性+死循环≠ANR+死线程投递、E50 IdleHandler「空闲」定义+保活轰炸、E51 裸Thread抢跑 vs HandlerThread 串行 vs IntentService 自动退役、E52 延迟消息泄漏链+对照组污染事故，2026-12-24 收官） |
-| 13 | 第11章 | 线程和线程池 | AsyncTask、HandlerThread、IntentService、ThreadPoolExecutor 参数详解 | 进行中（E53 AsyncTask 串/并行对照已验收：进程级串行且换线程、SerialExecutor 机制、API 37 池参数 1/20/3s 纠正书上 CPU+1/CPU×2+1；余 E54 线程池调度规则+拒绝策略） |
+| 13 | 第11章 | 线程和线程池 | AsyncTask、HandlerThread、IntentService、ThreadPoolExecutor 参数详解 | ✅ 已完成（E53 串/并行对照：进程级串行且换线程+池参数 1/20/3s 版本纠正；E54 七字诀逐字应验：queue 数值实锤+Abort/CallerRuns 拒绝对照+串行=队列属性三连应验；含 11 章避坑清单，2026-12-24 收官） |
 | 14 | 第12章 | Bitmap 加载和 Cache | Bitmap 高效加载、LruCache/DiskLruCache、图片三级缓存 | 未开始 |
 | 15 | 第13章 | 综合技术 | 典型开源库选型思路（图片/网络/异步/依赖注入） | 未开始 |
 | 16 | 第14章 | JNI 和 NDK | JNI 基础、NDK 开发、Native 方法注册方式 | 未开始 |

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 660" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="660" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">E54：ThreadPoolExecutor 七字诀实测（core=2 / max=4 / queue=3，2026-12-24 真机）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">核心线程 → 队列 → 非核心线程 → 拒绝——每个数字都有 logcat 实锤</text>
+
+  <!-- ═══ Panel A：七字诀流程 ═══ -->
+  <rect x="28" y="76" width="824" height="150" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#4A90D9">execute() 三步判定（ThreadPoolExecutor.java:1325/:1330/:1337/:1338）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="48" y="118" width="100" height="34" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="98" y="139" text-anchor="middle">提交任务</text>
+    <path d="M148 135 L168 135" stroke="#4A90D9" marker-end="url(#arrB)"/>
+    <rect x="170" y="118" width="150" height="34" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="245" y="133" text-anchor="middle">① workerCount &lt; 2？</text>
+    <text x="245" y="146" text-anchor="middle" fill="#2F6FB4" font-size="10">:1325 开核心线程</text>
+    <path d="M320 135 L340 135" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="342" y="118" width="160" height="34" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="422" y="133" text-anchor="middle">② queue.offer() 容量3</text>
+    <text x="422" y="146" text-anchor="middle" fill="#3E7D4C" font-size="10">:1330 成功=躺进队列</text>
+    <path d="M502 135 L522 135" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="524" y="118" width="170" height="34" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="609" y="133" text-anchor="middle">③ offer 失败=队满</text>
+    <text x="609" y="146" text-anchor="middle" fill="#B24343" font-size="10">:1337 开非核心线程（≤max4）</text>
+    <path d="M694 135 L714 135" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="716" y="118" width="120" height="34" rx="6" fill="#F6C6C6" stroke="#B24343" stroke-width="1.5"/>
+    <text x="776" y="133" text-anchor="middle" font-weight="bold" fill="#B24343">:1338 reject</text>
+    <text x="776" y="146" text-anchor="middle" fill="#8A5A5A" font-size="10">交给拒绝策略</text>
+    <path d="M245 152 L245 166" stroke="#4A90D9" marker-end="url(#arrB)"/>
+    <text x="252" y="165" fill="#2F6FB4" font-size="10">实测#0~#1</text>
+    <path d="M422 152 L422 166" stroke="#5B9B6D" marker-end="url(#arrG2)"/>
+    <text x="429" y="165" fill="#3E7D4C" font-size="10">实测#3~#5</text>
+    <path d="M609 152 L609 166" stroke="#D95B5B" marker-end="url(#arrR)"/>
+    <text x="616" y="165" fill="#B24343" font-size="10">实测#6~#7</text>
+  </g>
+  <rect x="48" y="184" width="788" height="30" rx="6" fill="#F3F7FD" stroke="#C8D8EE"/>
+  <text x="58" y="204" font-size="12" fill="#2F6FB4" font-weight="bold">实测提交序列：poolSize 0→1→2（核心 born）→ queue 1→2→3（躺队）→ poolSize 3→4（非核心 born）——第 8 个任务全败进 reject</text>
+
+  <!-- ═══ Panel B：两波执行时间线 ═══ -->
+  <rect x="28" y="240" width="500" height="230" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="266" font-size="14" font-weight="bold" fill="#5B9B6D">③ 7 个任务的执行时间线（300ms/任务）</text>
+  <g font-size="10.5" fill="#3A3833">
+    <text x="140" y="296" text-anchor="end">E54-T1（核心）</text>
+    <rect x="146" y="284" width="180" height="16" rx="4" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="154" y="296" fill="#2F6FB4">T#0 4→304</text>
+    <rect x="328" y="284" width="180" height="16" rx="4" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="336" y="296" fill="#3E7D4C">T#3 304→604（队中醒来）</text>
+    <text x="140" y="326" text-anchor="end">E54-T2（核心）</text>
+    <rect x="146" y="314" width="180" height="16" rx="4" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="154" y="326" fill="#2F6FB4">T#1 4→304</text>
+    <rect x="328" y="314" width="180" height="16" rx="4" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="336" y="326" fill="#3E7D4C">T#2 304→604</text>
+    <text x="140" y="356" text-anchor="end">E54-T3（非核心）</text>
+    <rect x="146" y="344" width="180" height="16" rx="4" fill="#F6D9C6" stroke="#E8A34C"/>
+    <text x="154" y="356" fill="#B27A2E">T#5 4→304 ◀队满催生</text>
+    <rect x="328" y="344" width="180" height="16" rx="4" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="336" y="356" fill="#3E7D4C">T#4 304→605</text>
+    <text x="140" y="386" text-anchor="end">E54-T4（非核心）</text>
+    <rect x="146" y="374" width="180" height="16" rx="4" fill="#F6D9C6" stroke="#E8A34C"/>
+    <text x="154" y="386" fill="#B27A2E">T#6 4→304 ◀第7个任务</text>
+    <line x1="146" y1="270" x2="146" y2="400" stroke="#B8B4AC" stroke-dasharray="3,3"/>
+  </g>
+  <rect x="48" y="410" width="460" height="48" rx="6" fill="#FFF9EC" stroke="#E8A34C"/>
+  <text x="58" y="428" font-size="11.5" fill="#B27A2E" font-weight="bold">赌注裁决：「排队等待」对一半——</text>
+  <text x="58" y="446" font-size="11.5" fill="#6B5A3A">#3~#5 确实躺队（queue 1→2→3 实锤）；但队满后 #6/#7 不再排队，当场开 T3/T4 跑</text>
+
+  <!-- ═══ Panel C：拒绝策略对照 ═══ -->
+  <rect x="548" y="240" width="304" height="230" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="568" y="266" font-size="14" font-weight="bold" fill="#D95B5B">④⑤ 第 8 个任务的两种下场</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="568" y="282" width="264" height="56" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="578" y="302" font-weight="bold" fill="#B24343">AbortPolicy（默认）④</text>
+    <text x="578" y="318" fill="#8A5A5A">RejectedExecutionException</text>
+    <text x="578" y="332" fill="#8A5A5A" font-size="10">在提交线程同步抛出→可 catch 不崩</text>
+    <rect x="568" y="350" width="264" height="56" rx="6" fill="#FFF9EC" stroke="#E8A34C"/>
+    <text x="578" y="370" font-weight="bold" fill="#B27A2E">CallerRunsPolicy ⑤</text>
+    <text x="578" y="386" fill="#6B5A3A">[C#7] 开始 +1ms thread=main</text>
+    <text x="578" y="400" fill="#8A6B3A" font-size="10">提交者代跑=反压；主线程提交则 UI 卡 300ms！</text>
+    <text x="568" y="428" fill="#8A867E" font-size="10.5">另两种（未实测，书 11.3）：DiscardPolicy 静默丢弃；</text>
+    <text x="568" y="446" fill="#8A867E" font-size="10.5">DiscardOldestPolicy 丢队头最老任务、自己插队</text>
+    <text x="568" y="464" fill="#4A90D9" font-size="11" font-weight="bold">选型直觉：宁可抛异常（Abort）也别静默丢（Discard）</text>
+  </g>
+
+  <!-- ═══ SynchronousQueue 对照 ═══ -->
+  <rect x="28" y="486" width="824" height="120" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="512" font-size="14" font-weight="bold" fill="#7C6BAF">两种队列两种性格（E53 vs E54 对照记忆）</text>
+  <g font-size="11.5" fill="#3A3833">
+    <rect x="48" y="528" width="380" height="62" rx="6" fill="#F0EDF8" stroke="#7C6BAF"/>
+    <text x="58" y="548" font-weight="bold" fill="#5E4F94">SynchronousQueue（AsyncTask 并行池）</text>
+    <text x="58" y="566" fill="#6B5FA0">容量=0：offer 永远失败 → 跳过队列直达③</text>
+    <text x="58" y="582" fill="#6B5FA0">来活就开线程（≤20），先并行后拒绝</text>
+    <rect x="452" y="528" width="380" height="62" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="462" y="548" font-weight="bold" fill="#3E7D4C">LinkedBlockingQueue(3)（本实验）</text>
+    <text x="462" y="566" fill="#3E6B4A">有容量：先把队列塞满，再开非核心线程</text>
+    <text x="462" y="582" fill="#3E6B4A">先排队后并行——两种池的调度剧本完全相反</text>
+  </g>
+
+  <text x="440" y="640" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：队列容量决定「排队优先」还是「开线程优先」——这是读懂一切线程池的第一性参数</text>
+</svg>
