@@ -108,5 +108,12 @@
             android:layout_marginTop="8dp"
             android:text="第 9 章 · 内容提供器实验台（E48）" />
 
+        <Button
+            android:id="@+id/btn_c10"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 10 章 · 消息循环实验台（E49）" />
+
     </LinearLayout>
 </ScrollView>

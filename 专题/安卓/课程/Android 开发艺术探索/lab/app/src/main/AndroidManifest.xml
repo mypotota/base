@@ -159,6 +159,11 @@
             android:name=".c9.ContentProviderLabActivity"
             android:exported="false" />
 
+        <!-- E49：消息循环实验台（第 10 章） -->
+        <activity
+            android:name=".c10.MessageLoopLabActivity"
+            android:exported="false" />
+
         <!-- E48：自定义提供器——exported=false 仅本 App 可见；authority 即门牌号。
              类加载发生在进程装配阶段（早于 Application.onCreate），onCreate 亦然 -->
         <provider

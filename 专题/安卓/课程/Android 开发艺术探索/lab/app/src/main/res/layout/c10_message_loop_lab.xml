@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="第 10 章 · 消息循环实验台"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="E49 · 串行性 + 死循环≠ANR + HandlerThread 生命周期。adb logcat -s MsgLoop MessageQueue 看证据。"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_msg_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="#F3F4F6"
+            android:padding="10dp"
+            android:text="先赌再点"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_msg_serial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="① 串行性实测（耗时消息 vs 轻消息）" />
+
+        <Button
+            android:id="@+id/btn_msg_worker_start"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="② 启动 HandlerThread（E49Worker）" />
+
+        <Button
+            android:id="@+id/btn_msg_worker_quit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="③ quitSafely 后再 post（死线程投递）" />
+
+    </LinearLayout>
+</ScrollView>
