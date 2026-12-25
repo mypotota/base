@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 620" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="620" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">第 15 课：自研三件套 vs Glide 骨架——零件对号入座（2026-12-25 走读）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">零件是教科书给的，防御是事故喂出来的——你已拥有 Glide 的 4/7</text>
+
+  <!-- ═══ 左：自研三件套 ═══ -->
+  <rect x="28" y="76" width="330" height="440" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="193" y="102" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A90D9">我们的三件套（E55~E57 实测）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="48" y="120" width="290" height="44" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="193" y="138" text-anchor="middle" font-weight="bold">采样解码（E55）</text>
+    <text x="193" y="155" text-anchor="middle" fill="#6B7C93" font-size="10">inJustDecodeBounds → inSampleSize → 内存 ÷16</text>
+    <rect x="48" y="176" width="290" height="44" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="193" y="194" text-anchor="middle" font-weight="bold">内存缓存 LruCache（E56）</text>
+    <text x="193" y="211" text-anchor="middle" fill="#6B7C93" font-size="10">最久未访问先逐出；get 刷新新鲜度</text>
+    <rect x="48" y="232" width="290" height="44" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="193" y="250" text-anchor="middle" font-weight="bold">磁盘缓存 DiskLruCache（E57）</text>
+    <text x="193" y="267" text-anchor="middle" fill="#6B7C93" font-size="10">journal=WAL；DIRTY 锁 key；杀进程不丢</text>
+    <rect x="48" y="288" width="290" height="44" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="193" y="306" text-anchor="middle" font-weight="bold">线程池调度（E53/E54）</text>
+    <text x="193" y="323" text-anchor="middle" fill="#6B7C93" font-size="10">核心→队列→非核心→拒绝；串行=队列属性</text>
+  </g>
+  <rect x="48" y="352" width="290" height="146" rx="8" fill="#FDF6F6" stroke="#E5C8C8"/>
+  <text x="60" y="374" font-size="12" fill="#B24343" font-weight="bold">真实列表一跑就暴露的短板：</text>
+  <text x="60" y="396" font-size="11" fill="#8A5A5A">① 同一 URL 并发请求无人合并——</text>
+  <text x="60" y="413" font-size="11" fill="#8A5A5A">   重复下载 ×2，写缓存互相踩</text>
+  <text x="60" y="434" font-size="11" fill="#8A5A5A">② 页面销毁后下载任务还活着——</text>
+  <text x="60" y="451" font-size="11" fill="#8A5A5A">   回调已死的 ImageView（E52 泄漏链）</text>
+  <text x="60" y="478" font-size="11" fill="#B24343" font-weight="bold">结论：缺的不是算法，是工程防御</text>
+
+  <!-- ═══ 箭头 ═══ -->
+  <path d="M362 296 L400 296" stroke="#5B9B6D" stroke-width="2" marker-end="url(#arrG3)"/>
+  <text x="381" y="286" text-anchor="middle" fill="#3E7D4C" font-size="10">补上三块</text>
+  <text x="381" y="310" text-anchor="middle" fill="#3E7D4C" font-size="10">防御零件</text>
+
+  <!-- ═══ 右：Glide 骨架 ═══ -->
+  <rect x="402" y="76" width="450" height="440" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="627" y="102" text-anchor="middle" font-size="14" font-weight="bold" fill="#5B9B6D">Glide 骨架（对号入座）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="422" y="120" width="410" height="40" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="432" y="136" font-weight="bold" fill="#3E7D4C">① 生命周期绑定 ◀ 新零件</text>
+    <text x="432" y="152" fill="#3E6B4A" font-size="10">with(activity) 挂空 Fragment；onDestroy → cancel+clear（E52 防线）</text>
+    <rect x="422" y="172" width="410" height="40" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="432" y="188" font-weight="bold" fill="#3E7D4C">② Engine 请求合并 ◀ 新零件</text>
+    <text x="432" y="204" fill="#3E6B4A" font-size="10">in-flight job map：同 key 并发请求合并到同一任务，干等共享结果</text>
+    <rect x="422" y="224" width="410" height="40" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="432" y="240" font-weight="bold" fill="#3E7D4C">③ ActiveResources 弱引用层 ◀ 新零件</text>
+    <text x="432" y="256" fill="#3E6B4A" font-size="10">正在显示的资源用 WeakReference 持有（E40/E52 探针手法原样入库）</text>
+    <rect x="422" y="276" width="410" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="432" y="292" font-weight="bold">④ MemoryCache（= E56 的 LruCache）</text>
+    <text x="432" y="308" fill="#6B7C93" font-size="10">命中即回主线程上屏，成本≈0</text>
+    <rect x="422" y="328" width="410" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="432" y="344" font-weight="bold">⑤ DiskCache（= E57 的 DiskLruCache）</text>
+    <text x="432" y="360" fill="#6B7C93" font-size="10">journal WAL；DIRTY 期间 edit(key) 返回 null（天然防同时写）</text>
+    <rect x="422" y="380" width="410" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="432" y="396" font-weight="bold">⑥ DecodeJob + 线程池（= E54 的规则）</text>
+    <text x="432" y="412" fill="#6B7C93" font-size="10">下载→解码→转码分阶段跑在池上；七字诀调度</text>
+    <rect x="422" y="432" width="410" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="432" y="448" font-weight="bold">⑦ Target 上屏（= 你的 setImageBitmap）</text>
+    <text x="432" y="464" fill="#6B7C93" font-size="10">带生命周期校验：页面死了就不上屏，只缓存</text>
+    <text x="432" y="496" font-size="11" fill="#3E7D4C" font-weight="bold">读链：①检查 → ActiveResources → MemoryCache →</text>
+    <text x="432" y="512" font-size="11" fill="#3E7D4C" font-weight="bold">DiskCache → 网络下载（合并+解码）→ 写两级 → ⑦上屏</text>
+  </g>
+
+  <!-- ═══ 选型三问 ═══ -->
+  <rect x="28" y="532" width="824" height="72" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="556" font-size="13" font-weight="bold" fill="#7C6BAF">选型三问（本章方法论）：① 需求覆盖度——功能清单差多少？② 维护成本——社区活跃度/issue 响应/文档？③ 引入成本——APK 体积、学习曲线、与现有栈的摩擦？</text>
+  <text x="48" y="586" font-size="11" fill="#8A867E">Glide：稳+生态全+体积中（~1-2MB）｜ Coil：Kotlin 协程原生+轻+API 现代 ｜ 自研：仅极端定制或极简需求时合理（书 12.3 的本意是懂原理）</text>
+</svg>
