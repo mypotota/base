@@ -20,7 +20,7 @@
 | 12 | 第10章 | 消息机制 | 与已完成的 [Handler 消息机制专题](../Handler%20消息机制/README.md) 互相印证 | ✅ 已完成（E49 串行性+死循环≠ANR+死线程投递、E50 IdleHandler「空闲」定义+保活轰炸、E51 裸Thread抢跑 vs HandlerThread 串行 vs IntentService 自动退役、E52 延迟消息泄漏链+对照组污染事故，2026-12-24 收官） |
 | 13 | 第11章 | 线程和线程池 | AsyncTask、HandlerThread、IntentService、ThreadPoolExecutor 参数详解 | ✅ 已完成（E53 串/并行对照：进程级串行且换线程+池参数 1/20/3s 版本纠正；E54 七字诀逐字应验：queue 数值实锤+Abort/CallerRuns 拒绝对照+串行=队列属性三连应验；含 11 章避坑清单，2026-12-24 收官） |
 | 14 | 第12章 | Bitmap 加载和 Cache | Bitmap 高效加载、LruCache/DiskLruCache、图片三级缓存 | ✅ 已完成（E55 16MB vs 26KB 六百倍落差+采样算法 height/2 起步纠正；E56 LRU 场景A/B 命运反转；E57 DiskLruCache journal 心电图+五段头 vs 书四段纠正；含 12 章避坑清单，2026-12-25 收官） |
-| 15 | 第13章 | 综合技术 | 典型开源库选型思路（图片/网络/异步/依赖注入） | 进行中（走读课：零件对号入座读开源库骨架；图片加载库走读中） |
+| 15 | 第13章 | [综合技术](15-综合技术.md) | 典型开源库选型思路（图片/网络/异步/依赖注入） | ✅ 已完成（走读课无实验：Glide 骨架 7 层对号入座（自有 4/7 零件 + 3 防御件）/OkHttp 七环洋葱 + 两个插桩点差异 + Retrofit 定位/协程三对三填平 AsyncTask 硬伤 + 时间线陷阱裁决/DI 单例账单 → Hilt + 事件总线三代演进；含 13 章避坑清单，2026-12-25 收官） |
 | 16 | 第14章 | JNI 和 NDK | JNI 基础、NDK 开发、Native 方法注册方式 | 未开始 |
 | 17 | 第15章 | 性能优化 | 布局/绘制/内存/响应速度优化、ANR、OOM、MAT 分析 | 未开始 |
 

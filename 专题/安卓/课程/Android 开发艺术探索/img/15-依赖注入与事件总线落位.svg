@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 684" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="684" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">依赖注入与事件总线：把耦合挪进声明里（2026-12-25 走读）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">左：你的答案=DI 之前的世界　右：Hilt 把「造」和「找」外包　下：事件总线的三代演进</text>
+
+  <!-- ═══ 左：手动单例的账单（76..406）═══ -->
+  <rect x="28" y="76" width="404" height="330" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#B27A2E">你的方案：单例 + 构建者（DI 之前的世界）</text>
+
+  <rect x="44" y="124" width="104" height="34" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+  <text x="96" y="146" text-anchor="middle" font-size="11" fill="#2F6FB4">页面 A</text>
+  <rect x="44" y="174" width="104" height="34" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+  <text x="96" y="196" text-anchor="middle" font-size="11" fill="#2F6FB4">页面 B</text>
+  <rect x="44" y="224" width="104" height="34" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+  <text x="96" y="246" text-anchor="middle" font-size="11" fill="#2F6FB4">页面 C</text>
+
+  <rect x="252" y="150" width="152" height="82" rx="8" fill="#FFF9EC" stroke="#E8A34C" stroke-width="1.5"/>
+  <text x="328" y="182" text-anchor="middle" font-size="12" font-weight="bold" fill="#B27A2E">全局单例</text>
+  <text x="328" y="200" text-anchor="middle" font-size="9.5" font-family="Menlo,monospace" fill="#8A6B3A">DiskCacheManager</text>
+
+  <g stroke="#4A90D9" stroke-width="1.5">
+    <path d="M150 141 L248 175" marker-end="url(#arrB4)"/>
+    <path d="M150 191 L248 191" marker-end="url(#arrB4)"/>
+    <path d="M150 241 L248 207" marker-end="url(#arrB4)"/>
+  </g>
+
+  <text x="44" y="278" font-size="11.5" font-weight="bold" fill="#3A3833">账单（隐藏成本）</text>
+  <g font-size="10.5" fill="#3A3833">
+    <text x="44" y="298" fill="#3E7D4C">✓ 构造方式变了：单例内部改 1 处（你答对的）</text>
+    <text x="44" y="316" fill="#B24343">✗ 测试想换 Mock：对象写死，无处下手</text>
+    <text x="44" y="334" fill="#B24343">✗ 谁在用它：隐藏依赖链，肉眼难查</text>
+    <text x="44" y="352" fill="#B24343">✗ 作用域：单例天生进程级，页面级做不到</text>
+    <text x="44" y="370" fill="#B24343">✗ 初始化时机：首次 get 才构造，出错偏晚</text>
+  </g>
+
+  <!-- ═══ 右：Hilt 外包（76..406）═══ -->
+  <rect x="448" y="76" width="404" height="330" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="468" y="102" font-size="14" font-weight="bold" fill="#3E7D4C">Hilt：把「造」和「找」都外包给容器</text>
+  <g font-size="11" fill="#3A3833">
+    <text x="468" y="126">类只声明「我要什么」，怎么造是容器的事：</text>
+    <text x="468" y="148" font-family="Menlo,monospace" font-size="9.5" fill="#6B5A3A">@Inject lateinit var cache: DiskCache</text>
+    <text x="468" y="168" font-family="Menlo,monospace" font-size="9.5" fill="#6B5A3A">@Provides fun diskCache(app) = DiskLruCache(...)</text>
+    <text x="468" y="192" fill="#3E6B4A">构造变了 → 只改 @Provides 一处（声明式）</text>
+    <text x="468" y="212" fill="#3E6B4A">测试 → 换个 @Provides 返回 Mock，类零改动</text>
+    <text x="468" y="232" fill="#3E6B4A">作用域 → @Singleton 进程级 / @ActivityScoped 页面级</text>
+    <text x="468" y="260" font-size="11.5" font-weight="bold">你的单例 vs Hilt（分工账）</text>
+    <text x="468" y="280" font-size="10.5">· 造：object 手写构造 ↔ 容器 @Provides</text>
+    <text x="468" y="298" font-size="10.5">· 找：全局 getInstance() ↔ 声明 @Inject</text>
+    <text x="468" y="316" font-size="10.5">· 测：写死难换 ↔ 改一行 Provider 即换</text>
+    <text x="468" y="334" font-size="10.5">· 生死：进程级一把梭 ↔ 作用域注解管理</text>
+    <text x="468" y="356" font-size="10.5" fill="#8A867E">定位：小项目手写单例够用；依赖一多、要测试，Hilt 才回本</text>
+  </g>
+
+  <!-- ═══ 下：事件总线三代（420..630）═══ -->
+  <rect x="28" y="420" width="824" height="210" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="446" font-size="14" font-weight="bold" fill="#2F6FB4">事件总线三代演进：从回调地狱到 SharedFlow（现代落位）</text>
+
+  <rect x="44" y="460" width="250" height="56" rx="8" fill="#FBE3E3" stroke="#D95B5B"/>
+  <text x="54" y="482" font-size="11" font-weight="bold" fill="#B24343">第一代：回调层层传</text>
+  <text x="54" y="500" font-size="10" fill="#8A5A5A">A 持有 B、B 持有 C —— E52 泄漏味</text>
+
+  <rect x="314" y="460" width="250" height="56" rx="8" fill="#FFF9EC" stroke="#E8A34C"/>
+  <text x="324" y="482" font-size="11" font-weight="bold" fill="#B27A2E">第二代：EventBus / RxBus</text>
+  <text x="324" y="500" font-size="10" fill="#8A6B3A">全局静态 + 反扫注解，泄漏与调试双坑</text>
+
+  <rect x="584" y="460" width="250" height="56" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+  <text x="594" y="482" font-size="11" font-weight="bold" fill="#3E7D4C">第三代：SharedFlow（现代落位）</text>
+  <text x="594" y="500" font-size="10" fill="#3E6B4A">协程生态 + 生命周期感知</text>
+
+  <g stroke="#5B9B6D" stroke-width="2">
+    <path d="M296 488 L312 488" marker-end="url(#arrG4)"/>
+    <path d="M566 488 L582 488" marker-end="url(#arrG4)"/>
+  </g>
+
+  <g font-size="11" fill="#3A3833">
+    <text x="48" y="546">收线：collect 挂在 lifecycleScope —— 页面死、collect 停，第 3 节结构化取消的又一次自动清理</text>
+    <text x="48" y="568">本质回望：事件总线 = 消息驱动的马甲 —— 第 12 课的 MessageQueue 换上发布-订阅的皮</text>
+    <text x="48" y="594" font-size="11.5" font-weight="bold" fill="#B27A2E">避坑：总线不是万能——「谁发的、谁收的」无法追踪；跨页事件一多就回归 StateFlow 状态流</text>
+  </g>
+
+  <text x="440" y="660" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：DI 把「造」外包给容器、总线把「通知」外包给流——都是把耦合从代码里挪进声明里</text>
+
+  <defs>
+    <marker id="arrB4" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#4A90D9"/></marker>
+    <marker id="arrG4" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#5B9B6D"/></marker>
+  </defs>
+</svg>
