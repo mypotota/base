@@ -73,11 +73,17 @@ class BitmapLabActivity : LifecycleLogActivity() {
         "[②量尺寸] outWidth=${bounds.outWidth} outHeight=${bounds.outHeight} " +
           "outMimeType=${bounds.outMimeType} 返回值=${probe ?: "null（没分配任何像素！）"}",
       )
-      // 第二步：按书 12.1 的算法求 2 的整数次幂采样率（目标 400px）
+      // 第二步：按书 12.1 的经典算法求 2 的整数次幂采样率（目标 400px）——
+      // 注意从 height/2 起步判定（官方版）：保证最终尺寸不跌破目标；
+      // 若从全尺寸起步判定，会多采一档导致 256×256 跌破 400px（首次实测踩到的坑）
       val req = 400
+      val halfH = bounds.outHeight / 2
+      val halfW = bounds.outWidth / 2
       var sample = 1
-      while (bounds.outHeight / sample >= req && bounds.outWidth / sample >= req) {
-        sample *= 2
+      if (bounds.outHeight > req || bounds.outWidth > req) {
+        while (halfH / sample >= req && halfW / sample >= req) {
+          sample *= 2
+        }
       }
       // 第三步：真解码
       val opts = BitmapFactory.Options().apply { inSampleSize = sample }

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 660" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="660" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">E55/E56：Bitmap 内存展开算术 与 LruCache 命运反转（2026-12-25 真机）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">压缩只存在于文件里，不存在于内存里——以及：摸一下就能保命</text>
+
+  <!-- ═══ Panel A：内存展开 + 采样流水线 ═══ -->
+  <rect x="28" y="76" width="824" height="250" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#D95B5B">E55：文件 26KB → 内存 16.0MB（640×落差）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="48" y="118" width="180" height="46" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="138" y="138" text-anchor="middle">big2048.jpg 文件</text>
+    <text x="138" y="155" text-anchor="middle" fill="#3E7D4C" font-weight="bold">26KB（JPEG 压缩存储）</text>
+    <path d="M228 141 L258 141" stroke="#D95B5B" marker-end="url(#arrR)" transform="translate(10,0)"/>
+    <text x="258" y="130" fill="#B24343" font-size="10">decodeFile 展开为裸像素</text>
+    <rect x="280" y="118" width="240" height="46" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="400" y="138" text-anchor="middle" font-weight="bold" fill="#B24343">Bitmap 内存 = 16,777,216B</text>
+    <text x="400" y="155" text-anchor="middle" fill="#8A5A5A">2048 × 2048 × 4B（ARGB_8888）</text>
+    <rect x="540" y="118" width="290" height="46" rx="6" fill="#F3F7FD" stroke="#4A90D9"/>
+    <text x="685" y="138" text-anchor="middle" fill="#2F6FB4">赌注「几MB」差一个数量级</text>
+    <text x="685" y="155" text-anchor="middle" fill="#6B7C93">文件大小只反映压缩率，与内存无关</text>
+    <text x="48" y="186" font-size="12" fill="#3A3833" font-weight="bold">三步采样流水线（书 12.1）：全尺寸 16.0MB → 采样后 1.0MB（÷16 = inSampleSize²）</text>
+    <rect x="48" y="198" width="150" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="123" y="214" text-anchor="middle">① inJustDecodeBounds</text>
+    <text x="123" y="230" text-anchor="middle" fill="#2F6FB4" font-size="10">返回 null，零像素分配</text>
+    <path d="M198 218 L218 218" stroke="#4A90D9" marker-end="url(#arrB)"/>
+    <rect x="220" y="198" width="150" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="295" y="214" text-anchor="middle">② 算 inSampleSize</text>
+    <text x="295" y="230" text-anchor="middle" fill="#2F6FB4" font-size="10">2 的整数次幂 → 4</text>
+    <path d="M370 218 L390 218" stroke="#4A90D9" marker-end="url(#arrB)"/>
+    <rect x="392" y="198" width="170" height="40" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="477" y="214" text-anchor="middle">③ 真解码</text>
+    <text x="477" y="230" text-anchor="middle" fill="#3E7D4C" font-size="10">512×512 → 1.0MB（耗时 7ms）</text>
+    <rect x="584" y="198" width="246" height="76" rx="8" fill="#FFF9EC" stroke="#E8A34C"/>
+    <text x="594" y="218" font-size="11" fill="#B27A2E" font-weight="bold">⚠ 预期 vs 实测纠正：算法差一行差一倍</text>
+    <text x="594" y="236" font-size="10.5" fill="#6B5A3A">首跑 inSampleSize=8 → 256×256（跌破 400 目标）</text>
+    <text x="594" y="252" font-size="10.5" fill="#6B5A3A">自写循环从全尺寸起步；官方从 height/2 起步</text>
+    <text x="594" y="268" font-size="10.5" fill="#6B5A3A">判定 → 保证结果不小于目标 → 修正后 4 → 512×512</text>
+    <text x="48" y="300" font-size="11" fill="#8A867E">耗时对比：全尺寸解码 17ms vs 采样 7ms——省内存也省 CPU；一张 16MB 就够 3~4 张塞爆低端机的图预算</text>
+  </g>
+
+  <!-- ═══ Panel B：LRU 场景A ═══ -->
+  <rect x="28" y="342" width="410" height="250" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="368" font-size="14" font-weight="bold" fill="#4A90D9">E56 场景A：put 满 3 张 → 直接塞第 4 张</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="48" y="386" width="110" height="30" rx="6" fill="#F6C6C6" stroke="#D95B5B"/>
+    <text x="103" y="405" text-anchor="middle" fill="#B24343">k1（最旧）</text>
+    <rect x="162" y="386" width="110" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="217" y="405" text-anchor="middle">k2</text>
+    <rect x="276" y="386" width="110" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="331" y="405" text-anchor="middle">k3（最新）</text>
+    <text x="218" y="436" text-anchor="middle" fill="#8A867E" font-size="10">↑ LruCache 内部是 accessOrder=true 的 LinkedHashMap，put 顶到队尾</text>
+    <rect x="48" y="452" width="110" height="30" rx="6" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="103" y="471" text-anchor="middle" fill="#3E7D4C">k4（新来）</text>
+    <rect x="162" y="452" width="110" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="217" y="471" text-anchor="middle">k2</text>
+    <rect x="276" y="452" width="110" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="331" y="471" text-anchor="middle">k3</text>
+    <path d="M103 443 L103 449" stroke="#B24343" stroke-width="2" marker-end="url(#arrR)"/>
+    <text x="130" y="447" fill="#B24343" font-size="10">队头最旧者被 trimToSize 挤出</text>
+    <text x="48" y="510">实测：[逐出] k1 被挤出 → get(k1)=miss get(k4)=hit</text>
+    <text x="48" y="530">统计A：hit=1 miss=1 eviction=1 putCount=4</text>
+    <text x="48" y="556" fill="#2F6FB4" font-weight="bold">赌注裁决：逐出 k1 ✔（送分题答对）</text>
+  </g>
+
+  <!-- ═══ Panel C：LRU 场景B ═══ -->
+  <rect x="458" y="342" width="394" height="250" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="478" y="368" font-size="14" font-weight="bold" fill="#5B9B6D">E56 场景B：先 get(k1) 摸一下 → 再塞第 4 张</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="478" y="386" width="100" height="30" rx="6" fill="#F6C6C6" stroke="#D95B5B"/>
+    <text x="528" y="405" text-anchor="middle" fill="#B24343">k1（最旧）</text>
+    <rect x="582" y="386" width="100" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="632" y="405" text-anchor="middle">k2</text>
+    <rect x="686" y="386" width="100" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="736" y="405" text-anchor="middle">k3（最新）</text>
+    <path d="M528 379 C 560 358, 700 358, 736 380" stroke="#5B9B6D" fill="none" stroke-dasharray="4,3" marker-end="url(#arrG)"/>
+    <text x="632" y="352" text-anchor="middle" fill="#3E7D4C" font-size="10.5">get(k1) = 摸一下 → 挪到队尾（复活）</text>
+    <rect x="478" y="452" width="100" height="30" rx="6" fill="#C6DAF6" stroke="#4A90D9"/>
+    <text x="528" y="471" text-anchor="middle">k3</text>
+    <rect x="582" y="452" width="100" height="30" rx="6" fill="#F6C6C6" stroke="#D95B5B"/>
+    <text x="632" y="471" text-anchor="middle" fill="#B24343">k2（最旧）</text>
+    <rect x="686" y="452" width="100" height="30" rx="6" fill="#CFE8D4" stroke="#5B9B6D"/>
+    <text x="736" y="471" text-anchor="middle" fill="#3E7D4C">k1 / k4</text>
+    <text x="478" y="510">实测：[逐出] k2 被挤出 → k1 命中 k2 miss k3 命中</text>
+    <text x="478" y="530">统计B：hit=3 miss=1 eviction=1</text>
+    <text x="478" y="556" fill="#3E7D4C" font-weight="bold">赌注裁决：逐出 k2 ✔——访问顺序改写命运</text>
+    <text x="478" y="578" fill="#8A867E" font-size="10.5">get 不创造数据，只刷新"新鲜度"——LRU 的 L 判据是时间不是插入序</text>
+  </g>
+
+  <text x="440" y="628" text-anchor="middle" font-size="12" fill="#8A867E">两句总结：内存 = 宽×高×每像素字节数（压缩只骗文件）；缓存逐出的永远是最久未访问者（get 一次就能救它）</text>
+</svg>
