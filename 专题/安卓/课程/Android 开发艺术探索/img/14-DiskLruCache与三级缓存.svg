@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 680" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="680" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">E57：DiskLruCache 磁盘层与 journal 心电图（2026-12-25 真机）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">杀进程也不丢——以及一本 60 字节的流水账</text>
+
+  <!-- ═══ Panel A：三级缓存全景 ═══ -->
+  <rect x="28" y="76" width="824" height="130" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#4A90D9">三级缓存全景（书 12.2 的坐标定位）</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="48" y="118" width="170" height="52" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="133" y="140" text-anchor="middle" font-weight="bold" fill="#B24343">网络（源头）</text>
+    <text x="133" y="158" text-anchor="middle" fill="#8A5A5A" font-size="10">最贵最慢，能不碰就不碰</text>
+    <path d="M218 144 L248 144" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="250" y="118" width="170" height="52" rx="6" fill="#FFF9EC" stroke="#E8A34C"/>
+    <text x="335" y="140" text-anchor="middle" font-weight="bold" fill="#B27A2E">磁盘 DiskLruCache</text>
+    <text x="335" y="158" text-anchor="middle" fill="#8A6B3A" font-size="10">杀进程也不丢（E57 本节）</text>
+    <path d="M420 144 L450 144" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="452" y="118" width="170" height="52" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="537" y="140" text-anchor="middle" font-weight="bold" fill="#2F6FB4">内存 LruCache</text>
+    <text x="537" y="158" text-anchor="middle" fill="#6B7C93" font-size="10">最快，进程死就没了（E56）</text>
+    <path d="M622 144 L652 144" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="654" y="118" width="180" height="52" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="744" y="140" text-anchor="middle" font-weight="bold" fill="#3E7D4C">UI（ImageView）</text>
+    <text x="744" y="158" text-anchor="middle" fill="#3E6B4A" font-size="10">读缓存的顺序：内存→磁盘→网络</text>
+    <text x="48" y="196" fill="#8A867E" font-size="11">写入顺序相反：网络拿到 → 存磁盘 + 存内存 → 上 UI。Glide/Coil 的骨架就是这张图 + 线程池调度（第 11 章）</text>
+  </g>
+
+  <!-- ═══ Panel B：journal 五段结构 ═══ -->
+  <rect x="28" y="220" width="500" height="290" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="246" font-size="14" font-weight="bold" fill="#5B9B6D">journal 实拍（60B · 7 行）——五段结构</text>
+  <g font-family="Menlo,monospace" font-size="11">
+    <rect x="48" y="258" width="460" height="24" rx="4" fill="#F3F7FD"/><text x="58" y="274" fill="#2F6FB4">0: libcore.io.DiskLruCache        ← 魔符</text>
+    <rect x="48" y="284" width="460" height="24" rx="4" fill="#FFF9EC"/><text x="58" y="300" fill="#B27A2E">1: 1                              ← 库版本 VERSION_1（:355）</text>
+    <rect x="48" y="310" width="460" height="24" rx="4" fill="#FFF9EC"/><text x="58" y="326" fill="#B27A2E">2: 1                              ← appVersion（open 第 2 参）</text>
+    <rect x="48" y="336" width="460" height="24" rx="4" fill="#FFF9EC"/><text x="58" y="352" fill="#B27A2E">3: 1                              ← valueCount（open 第 3 参）</text>
+    <rect x="48" y="362" width="460" height="24" rx="4" fill="#F3F4F6"/><text x="58" y="378" fill="#8A867E">4:                                ← 空行（头/指令流分界）</text>
+    <rect x="48" y="388" width="460" height="24" rx="4" fill="#FBE3E3"/><text x="58" y="404" fill="#B24343">5: DIRTY img1                     ← edit() 开工</text>
+    <rect x="48" y="414" width="460" height="24" rx="4" fill="#E7F2E9"/><text x="58" y="430" fill="#3E7D4C">6: CLEAN img1 102400              ← commit() 成功+尺寸</text>
+  </g>
+  <rect x="48" y="448" width="460" height="52" rx="8" fill="#FFF9EC" stroke="#E8A34C"/>
+  <text x="58" y="468" font-size="10.5" fill="#B27A2E" font-weight="bold">⚠ 预期 vs 实测：书上四段头 vs 库实际五段头</text>
+  <text x="58" y="484" font-size="10.5" fill="#6B5A3A">AOSP 版头 = magic/appVersion/valueCount/空行；jakewharton 剥离版</text>
+  <text x="58" y="498" font-size="10.5" fill="#6B5A3A">多一行库版本 VERSION_1——三个「1」各有名主（rebuildJournal :353-361）</text>
+
+  <!-- ═══ Panel C：编辑器事务时序 ═══ -->
+  <rect x="548" y="220" width="304" height="290" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="568" y="246" font-size="14" font-weight="bold" fill="#D95B5B">Editor 事务三态机</text>
+  <g font-size="11" fill="#3A3833">
+    <rect x="568" y="262" width="264" height="40" rx="6" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="578" y="280" font-weight="bold" fill="#B24343">edit(key) → DIRTY</text>
+    <text x="578" y="294" fill="#8A5A5A" font-size="10">写期间该 key 不可读——防止读到半截数据</text>
+    <path d="M700 302 L700 318" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="568" y="320" width="264" height="40" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="578" y="338" font-weight="bold" fill="#3E7D4C">commit() → CLEAN + 尺寸</text>
+    <text x="578" y="352" fill="#3E6B4A" font-size="10">.tmp 转正；abort() 则 REMOVE 回滚</text>
+    <path d="M700 360 L700 376" stroke="#8A867E" marker-end="url(#arrG2)"/>
+    <rect x="568" y="378" width="264" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
+    <text x="578" y="396" font-weight="bold" fill="#2F6FB4">get(key) → READ</text>
+    <text x="578" y="410" fill="#6B7C93" font-size="10">命中返回 Snapshot（只读视图）</text>
+    <rect x="568" y="430" width="264" height="66" rx="6" fill="#FFF9EC" stroke="#E8A34C"/>
+    <text x="578" y="448" font-size="10.5" fill="#B27A2E" font-weight="bold">实测细节：READ 行没出现在 journal？</text>
+    <text x="578" y="464" font-size="10" fill="#6B5A3A">journal 是「内存缓冲 + flush 落盘」的追加日志——</text>
+    <text x="578" y="478" font-size="10" fill="#6B5A3A">⑤ 里 flush 发生在 get 之前，READ 行还躺在缓冲里；</text>
+    <text x="578" y="492" font-size="10" fill="#6B5A3A">再 flush 一次才会出现 READ img1</text>
+  </g>
+
+  <!-- ═══ Panel D：读回闭环 ═══ -->
+  <rect x="28" y="524" width="824" height="100" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="550" font-size="14" font-weight="bold" fill="#5B9B6D">⑤ 闭环实测：100KB 写入 → 读回，逐字节一致</text>
+  <g font-size="11" fill="#3A3833">
+    <text x="48" y="574" fill="#3A3833">[⑤写入] img1 commit 完成，目录占用≈103KB / maxSize=512KB（数据 100KB + journal 60B + 目录元数据）</text>
+    <text x="48" y="594" fill="#3E7D4C" font-weight="bold">[⑤读回] get(img1) 命中 len=102400B 读回=102400B 逐字节一致=true</text>
+    <text x="48" y="614" fill="#8A867E">adb 侧 run-as cat cache/disksample/journal 与 App 内日志逐行一致——双通道印证</text>
+  </g>
+
+  <text x="440" y="656" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：journal 是磁盘缓存的「WAL（预写日志）」——先记账后干活，崩溃后靠重放账本重建索引</text>
+</svg>

@@ -31,5 +31,7 @@ kotlin {
 
 dependencies {
   implementation(libs.androidx.core.ktx)
+  // E57：书 12.2.2 的原版 DiskLruCache（jakewharton 剥离自 AOSP）
+  implementation("com.jakewharton:disklrucache:2.0.2")
   testImplementation(libs.junit)
 }

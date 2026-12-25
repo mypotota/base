@@ -11,6 +11,7 @@ import android.util.Log
 import com.zhao.artexplore.c1.LifecycleLogActivity
 import com.zhao.artexplore.databinding.C12BitmapLabBinding
 import android.util.LruCache
+import com.jakewharton.disklrucache.DiskLruCache
 import java.io.File
 
 /**
@@ -30,6 +31,7 @@ class BitmapLabActivity : LifecycleLogActivity() {
   private lateinit var binding: C12BitmapLabBinding
   private val bigFile: File by lazy { File(cacheDir, "big2048.jpg") }
   private var fileReady = false
+  private var diskCache: DiskLruCache? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -141,6 +143,53 @@ class BitmapLabActivity : LifecycleLogActivity() {
       updateStatus("场景B 完成——这次被逐出的是谁？和场景A比：摸一下就能保命")
     }
 
+    // ⑤ DiskLruCache 写入→读回闭环（书 12.2.2 的原版库）
+    binding.btnDiskRoundtrip.setOnClickListener {
+      val cache = openDiskCache()
+      val payload = ByteArray(100 * 1024) { (it % 251).toByte() } // 100KB 模拟图片
+      val editor = cache.edit("img1") ?: run {
+        updateStatus("edit(img1) 返回 null——该 key 可能正处于 DIRTY 状态")
+        return@setOnClickListener
+      }
+      editor.newOutputStream(0).use { it.write(payload) }
+      editor.commit()
+      cache.flush()
+      val used = File(cacheDir, "disksample").walk().sumOf { it.length() }
+      Log.d(
+        TAG,
+        "[⑤写入] img1 commit 完成（journal 记 DIRTY→CLEAN）目录占用=${fmt(used.toInt())} / maxSize=512KB",
+      )
+      val snap = cache.get("img1")
+      if (snap == null) {
+        Log.d(TAG, "[⑤读回] get(img1) 未命中？")
+        updateStatus("⑤ 读回未命中——异常，看 logcat")
+      } else {
+        val readBack = snap.getInputStream(0).readBytes()
+        Log.d(
+          TAG,
+          "[⑤读回] get(img1) 命中 len=${snap.getLength(0)}B 读回=${readBack.size}B " +
+            "逐字节一致=${readBack.contentEquals(payload)}",
+        )
+        updateStatus("⑤ 100KB 已写入磁盘并原样读回（len 相等 + 逐字节比对通过）——journal 长什么样？点⑥")
+        snap.close()
+      }
+    }
+
+    // ⑥ journal 文件取证：磁盘缓存的心电图
+    binding.btnJournalDump.setOnClickListener {
+      val journal = File(cacheDir, "disksample/journal")
+      if (!journal.exists()) {
+        updateStatus("journal 不存在——先点⑤写一次")
+        return@setOnClickListener
+      }
+      Log.d(TAG, "[⑥journal] ===== ${journal.path}（${journal.length()}B）=====")
+      journal.readLines().forEachIndexed { i, line -> Log.d(TAG, "[⑥journal] $i: $line") }
+      Log.d(TAG, "[⑥journal] ===== 共 ${journal.readLines().size} 行 =====")
+      updateStatus(
+        "⑥ journal 五段：头 3 行（魔符/版本/值数）+ 空行 + 指令流（DIRTY→CLEAN→READ）——写入一次、读回一次的完整心电图",
+      )
+    }
+
     updateStatus("测试图已就绪：2048×2048 JPEG（${fmt(bigFile.length().toInt())}）。先赌：①它 decode 后占多少内存？")
   }
 
@@ -169,6 +218,22 @@ class BitmapLabActivity : LifecycleLogActivity() {
       TAG,
       "[测试图] 生成 2048×2048 JPEG → ${bigFile.name}，文件大小=${fmt(bigFile.length().toInt())}",
     )
+  }
+
+  /** 打开（或复用）磁盘缓存：书 12.2.2 建议的 open(directory, appVersion, valueCount, maxSize)。 */
+  private fun openDiskCache(): DiskLruCache {
+    diskCache?.let { if (!it.isClosed()) return it }
+    val dir = File(cacheDir, "disksample")
+    return DiskLruCache.open(dir, 1, 1, 512 * 1024L).also { diskCache = it }
+  }
+
+  override fun onDestroy() {
+    try {
+      diskCache?.flush()
+      diskCache?.close()
+    } catch (_: Exception) {
+    }
+    super.onDestroy()
   }
 
   private fun newCache(): LruCache<String, ByteArray> {

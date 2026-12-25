@@ -81,6 +81,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="E57 · DiskLruCache：磁盘层与 journal 心电图"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_disk_roundtrip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑤ 写入→读回闭环（100KB，逐字节比对）" />
+
+        <Button
+            android:id="@+id/btn_journal_dump"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑥ journal 文件取证（DIRTY/CLEAN/READ 指令流）" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="解码结果对比（左全尺寸 / 右采样）"
             android:textSize="12sp" />
 
