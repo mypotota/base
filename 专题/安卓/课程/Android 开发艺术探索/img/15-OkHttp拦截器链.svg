@@ -1,15 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 640" font-family="'PingFang SC','Noto Sans SC',sans-serif">
-  <rect width="880" height="640" fill="#FBFAF7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 720" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="720" fill="#FBFAF7"/>
   <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">OkHttp 拦截器链：洋葱模型（2026-12-25 走读）</text>
   <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">请求往右穿过七环，响应原路折返——每环只做一件事，可插拔、不改源码</text>
 
-  <!-- ═══ 七环洋葱 ═══ -->
-  <rect x="28" y="76" width="824" height="330" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <!-- ═══ 七环洋葱（面板 A：y 76..486）═══ -->
+  <rect x="28" y="76" width="824" height="410" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
   <g font-size="11" fill="#3A3833">
-    <!-- 请求箭头 -->
-    <path d="M48 96 L800 96" stroke="#B24343" stroke-dasharray="6,4" marker-end="url(#arrR2)"/>
-    <text x="806" y="100" fill="#B24343" font-size="10">响应 ←</text>
+    <path d="M48 96 L796 96" stroke="#B24343" stroke-dasharray="6,4" marker-end="url(#arrR2)"/>
     <text x="48" y="88" fill="#B24343" font-size="10">请求 →</text>
+    <text x="766" y="88" fill="#B24343" font-size="10">响应 ←</text>
 
     <rect x="48" y="112" width="760" height="40" rx="6" fill="#E7F2E9" stroke="#5B9B6D"/>
     <text x="58" y="128" font-weight="bold" fill="#3E7D4C">① 应用拦截器 addInterceptor ◀ 你的插桩点（Charles/日志/埋点）</text>
@@ -25,7 +24,7 @@
 
     <rect x="120" y="250" width="616" height="40" rx="6" fill="#FFF9EC" stroke="#E8A34C" stroke-width="1.5"/>
     <text x="130" y="266" font-weight="bold" fill="#B27A2E">④ CacheInterceptor——HTTP 缓存 ◀ E57 的老朋友！</text>
-    <text x="130" y="282" fill="#8A6B3A" font-size="10">命中直接返回响应、不碰网络；底层就是 DiskLruCache（OkHttp 自带一份拷贝，journal 同款）</text>
+    <text x="130" y="282" fill="#8A6B3A" font-size="10">命中直接返回响应、不碰网络；底层就是 DiskLruCache（OkHttp 自带拷贝，journal 同款）</text>
 
     <rect x="144" y="296" width="568" height="40" rx="6" fill="#E3EDFB" stroke="#4A90D9"/>
     <text x="154" y="312" font-weight="bold" fill="#2F6FB4">⑤ ConnectInterceptor——连接复用</text>
@@ -39,36 +38,40 @@
     <text x="202" y="404" font-weight="bold" fill="#B24343">⑦ CallServer——真 IO（读写 socket）</text>
     <text x="202" y="420" fill="#8A5A5A" font-size="10">全链只有这一环真正碰网络，其余都在"加工"</text>
 
-    <text x="48" y="452" fill="#3A3833" font-weight="bold">洋葱模型：每环调用 chain.proceed(request) 把请求递给下一环，拿到响应后原路折返回来加工</text>
-    <text x="48" y="470" fill="#8A867E" font-size="10.5">排障答案（你的赌点）：怀疑缓存返回旧数据 → addInterceptor 插一环打日志（请求/响应头 Cache-Control、X-From-Cache），不改库源码一行</text>
+    <text x="48" y="450" fill="#3A3833" font-weight="bold">洋葱模型：每环调用 chain.proceed(request) 把请求递给下一环，拿到响应后原路折返回来加工</text>
+    <text x="48" y="468" fill="#8A867E" font-size="10.5">排障答案（你的赌点）：怀疑缓存返回旧数据 → addInterceptor 插一环打日志（请求/响应头 Cache-Control），不改库源码一行</text>
   </g>
 
-  <!-- ═══ 应用 vs 网络拦截器 ═══ -->
-  <rect x="28" y="420" width="404" height="200" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
-  <text x="48" y="446" font-size="14" font-weight="bold" fill="#4A90D9">两个插桩点的差异（面试高频）</text>
+  <!-- ═══ 应用 vs 网络拦截器（面板 B：y 500..700）═══ -->
+  <rect x="28" y="500" width="404" height="200" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="526" font-size="14" font-weight="bold" fill="#4A90D9">两个插桩点的差异（面试高频）</text>
   <g font-size="11" fill="#3A3833">
-    <text x="48" y="470" font-weight="bold" fill="#3E7D4C">应用拦截器（①，链头）</text>
-    <text x="48" y="488">· 整链只调一次（重定向不重走）</text>
-    <text x="48" y="506">· 看不到中间跳转过程，只看首尾</text>
-    <text x="48" y="524">· 用途：统一加 header、日志、埋点、Mock</text>
-    <text x="48" y="548" font-weight="bold" fill="#2F6FB4">网络拦截器（⑥，缓存后/socket 前）</text>
-    <text x="48" y="566">· 每次"真实网络往返"都走（重定向走 N 次）</text>
-    <text x="48" y="584">· 能看到 gzip 解压前后的原始流量</text>
-    <text x="48" y="602">· 用途：抓包/网络监控（Charles 即此原理）</text>
+    <text x="48" y="550" font-weight="bold" fill="#3E7D4C">应用拦截器（①，链头）</text>
+    <text x="48" y="568">· 整链只调一次（重定向不重走）</text>
+    <text x="48" y="586">· 看不到中间跳转过程，只看首尾</text>
+    <text x="48" y="604">· 用途：统一加 header、日志、埋点、Mock</text>
+    <text x="48" y="628" font-weight="bold" fill="#2F6FB4">网络拦截器（⑥，缓存后/socket 前）</text>
+    <text x="48" y="646">· 每次"真实网络往返"都走（重定向走 N 次）</text>
+    <text x="48" y="664">· 能看到 gzip 解压前后的原始流量</text>
+    <text x="48" y="682">· 用途：抓包/网络监控（Charles 即此原理）</text>
   </g>
 
-  <!-- ═══ Retrofit 定位 + E57 呼应 ═══ -->
-  <rect x="448" y="420" width="404" height="200" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
-  <text x="468" y="446" font-size="14" font-weight="bold" fill="#5B9B6D">Retrofit：OkHttp 上面的一层「声明式皮」</text>
+  <!-- ═══ Retrofit 定位 + E57 呼应（面板 C：y 500..700）═══ -->
+  <rect x="448" y="500" width="404" height="200" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="468" y="526" font-size="14" font-weight="bold" fill="#5B9B6D">Retrofit：OkHttp 上面的一层「声明式皮」</text>
   <g font-size="11" fill="#3A3833">
-    <text x="468" y="470">动态代理把「接口方法 + 注解」翻译成 OkHttp Call：</text>
-    <text x="468" y="492" font-family="Menlo,monospace" font-size="10.5" fill="#6B5A3A">@GET("book/{id}") fun get(@Path("id") id: Long)</text>
-    <text x="468" y="514">→ 解析注解拼 URL/参数 → 交给 OkHttp 执行 → 回转换成 Kotlin 对象</text>
-    <text x="468" y="542" fill="#3E6B4A" font-weight="bold">分工：OkHttp = 引擎（连接/缓存/拦截），Retrofit = 翻译官（声明式 API）</text>
-    <text x="468" y="566" fill="#B27A2E" font-weight="bold">选型落地：Restful API = Retrofit + OkHttp；</text>
-    <text x="468" y="584" fill="#B27A2E" font-weight="bold">自定义协议/裸 socket = OkHttp 裸奔；Volley 已边缘化</text>
-    <text x="468" y="606" fill="#8A867E" font-size="10.5">彩蛋：OkHttp 的 CacheInterceptor 底层 DiskLruCache = E57 实测同款（journal 长得一样）</text>
+    <text x="468" y="550">动态代理把「接口方法 + 注解」翻译成 OkHttp Call：</text>
+    <text x="468" y="572" font-family="Menlo,monospace" font-size="10.5" fill="#6B5A3A">@GET("book/{id}") fun get(@Path("id") id: Long)</text>
+    <text x="468" y="594">→ 解析注解拼 URL/参数 → 交给 OkHttp 执行 → 回转换成 Kotlin 对象</text>
+    <text x="468" y="622" fill="#3E6B4A" font-weight="bold">分工：OkHttp = 引擎（连接/缓存/拦截），Retrofit = 翻译官（声明式 API）</text>
+    <text x="468" y="646" fill="#B27A2E" font-weight="bold">选型落地：Restful API = Retrofit + OkHttp；</text>
+    <text x="468" y="664" fill="#B27A2E" font-weight="bold">自定义协议/裸 socket = OkHttp 裸奔；Volley 已边缘化</text>
+    <text x="468" y="686" fill="#8A867E" font-size="10.5">彩蛋：④ 的底层就是 DiskLruCache = E57 同款（journal 一样）</text>
   </g>
 
-  <text x="440" y="632" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：责任链=把「关卡」做成「插件」——加功能加一层，排障插一层，永不改引擎</text>
+  <text x="440" y="712" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：责任链=把「关卡」做成「插件」——加功能加一层，排障插一层，永不改引擎</text>
+
+  <defs>
+    <marker id="arrR2" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#B24343"/></marker>
+  </defs>
 </svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 690" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="690" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">协程凭什么填平 AsyncTask 的三硬伤（2026-12-25 走读）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">左：你实测过的三个坑（E53/E52）　右：协程的三张解法　底：协程的地基就是你学过的东西</text>
+
+  <!-- ═══ 左：三硬伤（76..436）═══ -->
+  <rect x="28" y="76" width="400" height="360" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#B24343">AsyncTask 三硬伤（全部实测过）</text>
+  <g>
+    <rect x="44" y="118" width="368" height="92" rx="8" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="54" y="142" font-size="11" font-weight="bold" fill="#B24343">① 全局串行排队 —— sDefaultExecutor 进程级一个队列</text>
+    <text x="54" y="160" font-size="10.5" fill="#8A5A5A">你的 3 个任务排在 App 全体 AsyncTask 后面</text>
+    <text x="54" y="178" font-size="10.5" fill="#8A5A5A">E53 实测：execute()×3 → ①②③ 严格按提交序完成</text>
+
+    <rect x="44" y="222" width="368" height="92" rx="8" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="54" y="246" font-size="11" font-weight="bold" fill="#B24343">② 生命周期零关联 —— 回调可打到已销毁的 Activity</text>
+    <text x="54" y="264" font-size="10.5" fill="#8A5A5A">泄漏链：Looper→Message→target→Activity（E52）</text>
+    <text x="54" y="282" font-size="10.5" fill="#8A5A5A">验尸结论：危险组 1/1 泄漏，页面死了任务还活着</text>
+
+    <rect x="44" y="326" width="368" height="92" rx="8" fill="#FBE3E3" stroke="#D95B5B"/>
+    <text x="54" y="350" font-size="11" font-weight="bold" fill="#B24343">③ 官方弃用 —— API 30 标记 @Deprecated</text>
+    <text x="54" y="368" font-size="10.5" fill="#8A5A5A">API 37 源码池参数：CORE=1 / MAX=20（书已过时）</text>
+    <text x="54" y="386" font-size="10.5" fill="#8A5A5A">官方指定替代：协程（Kotlin）/ WorkManager</text>
+  </g>
+
+  <!-- ═══ 右：协程填法（76..436）═══ -->
+  <rect x="452" y="76" width="400" height="360" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="472" y="102" font-size="14" font-weight="bold" fill="#3E7D4C">协程的三张解法（一对一填平）</text>
+  <g>
+    <rect x="468" y="118" width="368" height="92" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="478" y="142" font-size="11" font-weight="bold" fill="#3E7D4C">填法① 并发归「作用域」管 —— 没有全局队列</text>
+    <text x="478" y="160" font-size="10.5" fill="#3E6B4A">launch 各跑各的；async 并行；代码顺序=执行顺序</text>
+    <text x="478" y="178" font-size="10.5" fill="#3E6B4A">对比 E53：串行从「进程属性」变「代码结构」</text>
+
+    <rect x="468" y="222" width="368" height="92" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="478" y="246" font-size="11" font-weight="bold" fill="#3E7D4C">填法② 结构化并发 —— scope.cancel() 集体停摆</text>
+    <text x="478" y="264" font-size="10.5" fill="#3E6B4A">lifecycleScope 绑定页面：onDestroy 自动 cancel</text>
+    <text x="478" y="282" font-size="10.5" fill="#3E6B4A">挂起点响应取消 → 回调永不打到死 Activity</text>
+
+    <rect x="468" y="326" width="368" height="92" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="478" y="350" font-size="11" font-weight="bold" fill="#3E7D4C">填法③ 官方钦点 —— Jetpack 原生集成</text>
+    <text x="478" y="368" font-size="10.5" fill="#3E6B4A">Room/DataStore/Lifecycle 的 API 全是 suspend</text>
+    <text x="478" y="386" font-size="10.5" fill="#3E6B4A">Kotlin 官方持续维护，生态主航道</text>
+  </g>
+
+  <!-- 三条填平箭头 -->
+  <g stroke="#5B9B6D" stroke-width="2">
+    <path d="M430 164 L448 164" marker-end="url(#arrG3)"/>
+    <path d="M430 268 L448 268" marker-end="url(#arrG3)"/>
+    <path d="M430 372 L448 372" marker-end="url(#arrG3)"/>
+  </g>
+
+  <!-- ═══ 底：底座串联（456..636）═══ -->
+  <rect x="28" y="456" width="824" height="180" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="482" font-size="14" font-weight="bold" fill="#2F6FB4">底座串联：协程不是把你学过的东西扔掉，是站在它们上面</text>
+  <g font-size="11" fill="#3A3833">
+    <text x="48" y="508">Main 调度器 = Handler.post 到主线程 Looper —— 第 12 课的消息机制还在底下转</text>
+    <text x="48" y="528">Dispatchers.IO ≈ 最多 64 线程的 ThreadPoolExecutor —— E54 的七字诀照样管它</text>
+    <text x="48" y="548">挂起本质 = 编译器把 suspend 函数改写成「状态机 + 回调续传」——delay 只停协程、不停线程</text>
+    <text x="48" y="588" font-size="11.5" font-weight="bold" fill="#B24343">杀招数据（记住这组数）：10,000 个任务各等 5 秒</text>
+    <text x="48" y="610" font-size="10.5" fill="#8A5A5A">裸线程 → 10,000 × ~1MB 栈 ≈ 10GB 直接崩；协程 → 10,000 个 delay(5s) 挂起不占线程，几十 MB 跑完</text>
+  </g>
+
+  <text x="440" y="664" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：AsyncTask 的坑=全局排队+生命周期失联+被弃用；协程=作用域自管并发+结构化取消+官方主推</text>
+
+  <defs>
+    <marker id="arrG3" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#5B9B6D"/></marker>
+  </defs>
+</svg>
