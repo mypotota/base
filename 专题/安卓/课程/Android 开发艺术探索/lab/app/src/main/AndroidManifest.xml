@@ -184,6 +184,11 @@
             android:name=".c12.BitmapLabActivity"
             android:exported="false" />
 
+        <!-- E58：JNI 实验台（第 14 章）——静态/动态注册 + C 调 Java -->
+        <activity
+            android:name=".c14.JniLabActivity"
+            android:exported="false" />
+
         <!-- E48：自定义提供器——exported=false 仅本 App 可见；authority 即门牌号。
              类加载发生在进程装配阶段（早于 Application.onCreate），onCreate 亦然 -->
         <provider

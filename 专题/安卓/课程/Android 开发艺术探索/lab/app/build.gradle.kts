@@ -19,6 +19,14 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
 
+  // E58：书 14.1/14.2 的 JNI 实验——CMake 构建 libartexplore_native.so
+  externalNativeBuild {
+    cmake {
+      path = file("src/main/cpp/CMakeLists.txt")
+      version = "3.22.1"
+    }
+  }
+
   buildFeatures {
     viewBinding = true
     aidl = true

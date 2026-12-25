@@ -129,5 +129,12 @@
             android:layout_marginTop="8dp"
             android:text="第 12 章 · Bitmap 实验台（E55）" />
 
+        <Button
+            android:id="@+id/btn_c14"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="第 14 章 · JNI 实验台（E58）" />
+
     </LinearLayout>
 </ScrollView>
