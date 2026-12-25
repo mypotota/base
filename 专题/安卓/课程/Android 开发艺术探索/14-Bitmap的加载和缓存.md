@@ -83,3 +83,49 @@
 - **机制源码**：`LruCache` 是 `LinkedHashMap(accessOrder=true)` 的壳——`get/put` 都会把节点挪到链表尾（最新端），容量超限时 `trimToSize` 从链表头（最旧端）删除并回调 `entryRemoved(evicted=true)`（本实验的逐出日志正是它）。`hit/miss/eviction` 三计数器是缓存健康度的仪表盘，线上排查命中率全靠它。
 - **工程含义**：① 书 12.2 的容量经验值 `maxSize = app 最大堆的 1/8`（`Runtime.maxMemory()/8`）——不是拍脑袋，是给 GC 留活路；② 命中率低于预期时先看**访问顺序**而不是容量：本实验证明一次 `get` 就能改写逐出命运；③ `sizeOf` 必须重写成真实单位（本实验按字节），默认按"条数"会导致容量语义错乱。
 - **实验状态**：✅ 已实机验证（2026-12-25 真机 Android 17 / API 37）
+
+---
+
+## 3. DiskLruCache：journal 心电图（书 12.2.2）
+
+### 痛点：内存缓存进程一死就归零
+
+LruCache 再聪明，App 被杀就全没了。磁盘层解决"杀进程也不丢"——但磁盘写入不原子，**写到一半崩了怎么办**？DiskLruCache 的答案是老手艺：**WAL（预写日志）**——journal 文件先记账、后干活，崩溃后重放账本重建索引。
+
+### E57 · 写入读回闭环 + journal 取证（实验台第 3 节 · 按钮 ⑤⑥）
+
+- **实验代码**：[BitmapLabActivity.kt](lab/app/src/main/kotlin/com/zhao/artexplore/c12/BitmapLabActivity.kt)；依赖 `com.jakewharton:disklrucache:2.0.2`（书 12.2.2 的原版库，剥离自 AOSP libcore）
+- **实测闭环（2026-12-25 · 真机 Android 17）**：
+  1. **⑤ 写入→读回**：`edit("img1") → 写 100KB → commit() → flush()`，随后 `get("img1")` 命中——`len=102400B 读回=102400B 逐字节一致=true`；目录占用 ≈103KB / maxSize 512KB。
+  2. **⑥ journal 实拍（60B · 7 行）**：
+
+     ```
+     0: libcore.io.DiskLruCache     ← 魔符
+     1: 1                           ← 库版本 VERSION_1（:355）
+     2: 1                           ← appVersion（open 第 2 参）
+     3: 1                           ← valueCount（open 第 3 参）
+     4:                             ← 空行（头/指令流分界）
+     5: DIRTY img1                  ← edit() 开工
+     6: CLEAN img1 102400           ← commit() 成功 + 尺寸
+     ```
+
+     字节账 60B 精确对上（24+2+2+2+1+11+18）。adb 侧 `run-as cat cache/disksample/journal` 与 App 内日志逐行一致——双通道印证。
+  3. **预期 vs 实测（两个）**：① **书上四段头 vs 库实际五段头**——AOSP 版头是 `magic/appVersion/valueCount/空行`，jakewharton 剥离版在魔符后**多一行库版本 `VERSION_1`**（源码 `rebuildJournal :353-361`），三个 "1" 各有名主；② **⑥ 的 journal 里没有 READ 行**——journal 是"内存缓冲 + flush 落盘"的追加日志，⑤ 里 `flush()` 发生在 `get()` 之前，`READ img1` 还躺在缓冲里（再 flush 一次才落盘）。
+- **实机留影**：
+  ![E57 实机：100KB 写入读回逐字节一致 + journal 五段结构（魔符/库版本/应用版本/值数/空行 + DIRTY→CLEAN 指令流）](img/e57-journal心电图.png)
+  图解——三级缓存全景、journal 五段结构（含四段 vs 五段的版本差异）、Editor 三态机：
+  ![E57 图解：网络→磁盘→内存→UI 三级缓存读向、journal 7 行实拍逐行标注（rebuildJournal :353-361）、edit→DIRTY/commit→CLEAN/get→READ 三态机与 flush 落盘时机](img/14-DiskLruCache与三级缓存.svg)
+  拆解：journal 本质是磁盘缓存的 WAL——DIRTY 表示"正在写、此 key 不可读"（防读到半截数据），CLEAN 表示"写完转正"，崩了就重放账本。Editor 的 commit/abort 对应记账的"落笔/撕页"。
+- **工程含义**：① journal 三指令（DIRTY/CLEAN/READ）+ REMOVE 就是磁盘缓存的全部语言，Glide 的 DiskCache 换汤不换药；② `flush()` 是落盘开关——只在关键点（如 `onPause`）调，别每写一行 flush 一次；③ 实际项目几乎不手接 DiskLruCache，直接 Glide/Coil——但 journal 的 WAL 思想值得带走（任何"写一半会崩"的存储场景都用得上）。
+- **实验状态**：✅ 已实机验证（2026-12-25 真机 Android 17 / API 37）
+
+---
+
+## 4. 第 12 章收官：生产与面试避坑清单
+
+1. **内存 = 宽×高×每像素字节数**——压缩格式只存在于文件；ARGB_8888 每像素 4B、RGB_565 2B（无透明）。列表/头像必走三步采样，80dp 的 ImageView 塞 16MB 是 OOM 常规死法。
+2. **采样算法的"不跌破目标"语义**靠官方循环**从 height/2 起步判定**保证——自己从全尺寸起步会多采一档（实测 8→256px 跌破 400 目标，修正后 4→512px）。
+3. **LruCache 的 L 判据是"最久未访问"，不是插入序**——一次 `get` 就能改写逐出命运（E56 实锤）；`sizeOf` 必须重写成真实单位；容量经验值 = 最大堆 1/8。
+4. **DiskLruCache 的 journal 是 WAL**：DIRTY（写中锁 key）→ CLEAN（转正+尺寸）→ READ；`flush()` 控制落盘时机；崩溃恢复靠重放 journal。
+5. 书上的 journal 头是四段（AOSP 版），jakewharton 剥离版多一行库版本——**引第三方库时以实测源码为准，别拿书背格式**。
+6. 三级缓存读向内存→磁盘→网络、写向网络→磁盘+内存→UI——Glide/Coil 的骨架，也是面试"图片加载原理"的标准答案骨架。
