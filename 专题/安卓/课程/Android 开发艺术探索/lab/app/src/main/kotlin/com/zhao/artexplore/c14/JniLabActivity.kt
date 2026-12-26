@@ -48,6 +48,27 @@ class JniLabActivity : LifecycleLogActivity() {
   // ④ 故意错配：.so 里不存在 Java_com_zhao_artexplore_c14_JniLab_sayHiVsCpp
   private external fun sayHiVsCpp(): String
 
+  // ── E59 ⑤：C 将按密文回头调下面这对同名重载 ──
+  private external fun callShowAsInt()
+  private external fun callShowAsString()
+  private external fun callShowWrongSig()
+
+  // ── E59 ⑥⑦：类型翻译两个陷阱 ──
+  private external fun nativeTruth(value: Long): Boolean
+  private external fun nativeEcho(msg: String): String
+
+  /** 同名双胞胎之一：C 用密文 (I)V 挑中的那个 */
+  fun show(value: Int) {
+    Log.i(TAG, "[密文分流] show(Int) 被调中：v=$value")
+    runOnUiThread { updateStatus("C 用密文 (I)V 挑中了 show(Int)：v=$value —— 同名两人，密文分流") }
+  }
+
+  /** 同名双胞胎之二：C 用密文 (Ljava/lang/String;)V 挑中的那个 */
+  fun show(value: String) {
+    Log.i(TAG, "[密文分流] show(String) 被调中：s=$value")
+    runOnUiThread { updateStatus("C 用密文 (Ljava/lang/String;)V 挑中了 show(String)：s=$value") }
+  }
+
   /** 专供 C 通过 env->CallVoidMethod 调用；线程 = 调 nativeCallJava 的那个线程 */
   fun onNativeCallback(msg: String) {
     val thread = Thread.currentThread().name
@@ -99,6 +120,35 @@ class JniLabActivity : LifecycleLogActivity() {
         )
         updateStatus("💥 ${e.javaClass.simpleName}：编译期和 loadLibrary 都没拦，首次调用当场炸（契约最弱处）")
       }
+    }
+
+    // ⑤ 同名双胞胎：方法名相同 → 密文决定调谁
+    binding.btnOverloadInt.setOnClickListener {
+      Log.i(TAG, "[密文分流] 发起 callShowAsInt()：C 将用密文 (I)V 查号")
+      callShowAsInt()
+    }
+    binding.btnOverloadStr.setOnClickListener {
+      Log.i(TAG, "[密文分流] 发起 callShowAsString()：C 将用密文 (Ljava/lang/String;)V 查号")
+      callShowAsString()
+    }
+    // ⑤′ 错密文：名字对、密文 (J)V 对不上任何重载 → GetMethodID 返回 null（C 侧验空不崩）
+    binding.btnOverloadWrong.setOnClickListener {
+      Log.i(TAG, "[错密文] 发起 callShowWrongSig()：密文 (J)V 对不上 show 的任何重载")
+      callShowWrongSig()
+      updateStatus("错密文 (J)V → logcat：GetMethodID 返回 null 查无此人（先验空，没崩）")
+    }
+    // ⑥ jboolean 截断坑：jlong 256 强转 u8 只剩 0 = false
+    binding.btnBoolTrap.setOnClickListener {
+      val r1 = nativeTruth(1L); val r255 = nativeTruth(255L)
+      val r256 = nativeTruth(256L); val r257 = nativeTruth(257L)
+      Log.i(TAG, "[jboolean] 1→$r1 · 255→$r255 · 256→$r256 · 257→$r257")
+      updateStatus("nativeTruth: 1→$r1 · 255→$r255 · 256→$r256 · 257→$r257 —— jlong 截成 u8，256 只剩 0=false！")
+    }
+    // ⑦ jstring 翻译：句柄 → GetStringUTFChars → 盖章回传
+    binding.btnStringEcho.setOnClickListener {
+      Log.i(TAG, "[jstring] 发起 nativeEcho(\"你好，JNI 句柄\")")
+      val back = nativeEcho("你好，JNI 句柄")
+      updateStatus("jstring 是句柄不是 char*（logcat 看 %p）→ C 翻译盖章返回：「$back」")
     }
   }
 }

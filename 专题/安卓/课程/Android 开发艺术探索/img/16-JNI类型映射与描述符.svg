@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 700" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">
+  <rect width="880" height="700" fill="#FBFAF7"/>
+  <text x="440" y="38" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3226">JNI 密文（描述符）与类型映射合同 —— 同一语言的三处对账</text>
+
+  <!-- ══ 左面板：密文三现身 ══ -->
+  <rect x="30" y="60" width="415" height="368" rx="12" fill="#FFFFFF" stroke="#D8CFC0" stroke-width="1.5"/>
+  <text x="237" y="86" text-anchor="middle" font-size="15" font-weight="bold" fill="#8A6D3B">① 密文在哪现身？三处对账</text>
+
+  <rect x="46" y="100" width="383" height="52" rx="8" fill="#FDF6EC" stroke="#C9A227"/>
+  <text x="58" y="120" font-size="12.5" fill="#5B4A1F">出处一 · 动态注册表（JNI_OnLoad 里）</text>
+  <text x="58" y="140" font-size="13" font-family="Menlo, monospace" fill="#1F2937">{"nativeAdd", "(II)I", native_add}</text>
+
+  <rect x="46" y="162" width="383" height="52" rx="8" fill="#FDF6EC" stroke="#C9A227"/>
+  <text x="58" y="182" font-size="12.5" fill="#5B4A1F">出处二 · C 反向调 Java 的查号（E59 ⑤）</text>
+  <text x="58" y="202" font-size="13" font-family="Menlo, monospace" fill="#1F2937">GetMethodID(cls, "show", "(I)V")</text>
+
+  <rect x="46" y="224" width="383" height="58" rx="8" fill="#EEF6EE" stroke="#4C8C4A"/>
+  <text x="58" y="244" font-size="12.5" fill="#274E27">出处三 · class 文件本体（javap -s 拆包实拍）</text>
+  <text x="58" y="264" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">show(int) → descriptor: (I)V</text>
+  <text x="58" y="277" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">show(String) → (Ljava/lang/String;)V</text>
+
+  <rect x="46" y="294" width="383" height="64" rx="8" fill="#FFF4F4" stroke="#C0392B"/>
+  <text x="58" y="316" font-size="13" font-weight="bold" fill="#8E2A20">裁决：三处密文做「字符串全等比对」</text>
+  <text x="58" y="334" font-size="12.5" fill="#6B3A34">JNI 没发明方言——它借的是 class 文件的母语；</text>
+  <text x="58" y="350" font-size="12.5" fill="#6B3A34">同名重载（show×2）名字查号撞双胞胎 → 密文是第二把钥匙</text>
+
+  <text x="58" y="380" font-size="12.5" font-weight="bold" fill="#3A3226">字母表速记：基本型取首字母</text>
+  <text x="58" y="398" font-size="12.5" fill="#3A3226">long 不让 L（对象专用）→ J 顶上；数组打头 [</text>
+  <text x="58" y="416" font-size="12.5" fill="#3A3226">对象 = L全名; · 方法 = (参数)返回值，如 (II)I</text>
+
+  <!-- ══ 右面板：类型映射合同 ══ -->
+  <rect x="465" y="60" width="415" height="368" rx="12" fill="#FFFFFF" stroke="#D8CFC0" stroke-width="1.5"/>
+  <text x="672" y="86" text-anchor="middle" font-size="15" font-weight="bold" fill="#4C6E9C">② Java → C 类型映射合同</text>
+
+  <text x="490" y="112" font-size="12" font-weight="bold" fill="#8B8B8B">Java</text>
+  <text x="556" y="112" font-size="12" font-weight="bold" fill="#8B8B8B">密文</text>
+  <text x="626" y="112" font-size="12" font-weight="bold" fill="#8B8B8B">C 侧类型</text>
+  <text x="740" y="112" font-size="12" font-weight="bold" fill="#8B8B8B">关键点</text>
+
+  <rect x="482" y="122" width="381" height="30" rx="6" fill="#FFF4F4" stroke="#C0392B"/>
+  <text x="490" y="142" font-size="12.5" fill="#1F2937">boolean</text>
+  <text x="556" y="142" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">Z</text>
+  <text x="626" y="142" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">jboolean</text>
+  <text x="726" y="142" font-size="12.5" font-weight="bold" fill="#C0392B">u8 截断坑!</text>
+
+  <rect x="482" y="156" width="381" height="30" rx="6" fill="#F7F9FC" stroke="#D5DEE8"/>
+  <text x="490" y="176" font-size="12.5" fill="#1F2937">char</text>
+  <text x="556" y="176" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">C</text>
+  <text x="626" y="176" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">jchar</text>
+  <text x="726" y="176" font-size="12.5" fill="#4C6E9C">u16 UTF-16</text>
+
+  <rect x="482" y="190" width="381" height="30" rx="6" fill="#F7F9FC" stroke="#D5DEE8"/>
+  <text x="490" y="210" font-size="12.5" fill="#1F2937">int</text>
+  <text x="556" y="210" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">I</text>
+  <text x="626" y="210" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">jint</text>
+  <text x="726" y="210" font-size="12.5" fill="#4C6E9C">固定 s32</text>
+
+  <rect x="482" y="224" width="381" height="30" rx="6" fill="#F7F9FC" stroke="#D5DEE8"/>
+  <text x="490" y="244" font-size="12.5" fill="#1F2937">long</text>
+  <text x="556" y="244" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">J</text>
+  <text x="626" y="244" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">jlong</text>
+  <text x="726" y="244" font-size="12.5" fill="#4C6E9C">固定 s64</text>
+
+  <rect x="482" y="258" width="381" height="30" rx="6" fill="#FFF4F4" stroke="#C0392B"/>
+  <text x="490" y="278" font-size="12.5" fill="#1F2937">对象/数组</text>
+  <text x="556" y="278" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">L…; / [</text>
+  <text x="626" y="278" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">jobject</text>
+  <text x="726" y="278" font-size="12.5" font-weight="bold" fill="#C0392B">句柄≠指针!</text>
+
+  <rect x="482" y="302" width="381" height="112" rx="8" fill="#FDF9F0" stroke="#C9A227"/>
+  <text x="494" y="324" font-size="12.5" font-weight="bold" fill="#5B4A1F">为什么叫「合同」：jint 承诺宽度，不吃 C 的亏</text>
+  <text x="494" y="344" font-size="12" fill="#5B4A1F">C 的 int 宽度平台相关（历史上有 16 位）→ jint 钉死 32 位；</text>
+  <text x="494" y="362" font-size="12" fill="#5B4A1F">jchar = u16：Java char 是 UTF-16 码元 ≠ C 的 char。</text>
+  <text x="494" y="384" font-size="12" font-weight="bold" fill="#5B4A1F">jobject 是「引用表的钥匙」：</text>
+  <text x="494" y="402" font-size="12" fill="#5B4A1F">实测句柄 0x7fe4a27efc——GC 搬家对象、句柄纹丝不动；</text>
+  <text x="494" y="416" font-size="12" fill="#5B4A1F">jstring/jclass/jintArray 全是 jobject 马甲 → 下一节引用类型地基</text>
+
+  <!-- ══ 底面板：实测证据 ══ -->
+  <rect x="30" y="446" width="850" height="204" rx="12" fill="#FFFFFF" stroke="#D8CFC0" stroke-width="1.5"/>
+  <text x="455" y="472" text-anchor="middle" font-size="15" font-weight="bold" fill="#3A3226">③ E59 实测四连（真机 Android 17 / pid 30861，logcat 同毫秒取证）</text>
+
+  <text x="52" y="500" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">⑤a GetMethodID(show,(I)V) 命中 → show(Int) 被调中 v=42 · ⑤b (Ljava/lang/String;)V 命中 → show(String) 被调中</text>
+  <text x="52" y="524" font-size="12.5" font-family="Menlo, monospace" fill="#C0392B">⑤c (J)V 错密文 → GetMethodID 返回 null 查无此人（名字对密文错，拒签没崩）</text>
+  <text x="52" y="548" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">⑥ native_truth 四连：1→u8=1 true · 255→255 true · <tspan font-weight="bold" fill="#C0392B">256→u8=0 false!</tspan> · 257→u8=1 true</text>
+  <text x="52" y="572" font-size="12.5" fill="#6B3A34">　　　推演：256 强转 u8 = 256 &amp; 0xFF = 0 → Java 收到 false（生产级暗雷）</text>
+  <text x="52" y="596" font-size="12.5" font-family="Menlo, monospace" fill="#1F2937">⑦ jstring 句柄本体=0x7fe4a27efc → GetStringUTFChars 译出 19 字节「你好，JNI 句柄」→ 盖章回传</text>
+  <text x="52" y="620" font-size="12.5" fill="#6B3A34">　　　纪律：GetStringUTFChars 与 ReleaseStringUTFChars 成对出现——借了钥匙必须还</text>
+  <text x="52" y="642" font-size="12.5" font-weight="bold" fill="#3A3226">同一毫秒成对：JNI_OnLoad 挂号 ⇆ loadLibrary 返回（16:48:28.903）——加载期契约，E58 结论复现</text>
+
+  <text x="440" y="678" text-anchor="middle" font-size="14" font-weight="bold" fill="#3A3226">一句话收拢：查号靠密文（class 母语），过桥靠合同（j* 固定宽度），拿对象靠钥匙（句柄）。</text>
+</svg>

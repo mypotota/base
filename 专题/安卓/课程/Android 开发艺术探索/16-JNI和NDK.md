@@ -79,4 +79,60 @@
 
 **自动化排障误诊三连**（同样值得沉淀）：① tap 落在底部手势条区域被系统吞成"回主屏"（dropbox 零崩溃实锤没崩）；② logcat 流式捕获通道在 Oplus 高刷屏日志下集体卡死（backlog 吐完即死水），换 `logcat -d --pid=<pid>` 按进程快照才打通；③ uiautomator dump 失败时旧文件残留（必须 grep "dumped to" 校验）。
 
-- **状态**：✅ E58 已实机验收（2026-12-26）；下一小节：14.1.2 数据类型映射与描述符（Java 类型 ↔ JNI 签名对照）
+- **状态**：✅ E58 已实机验收（2026-12-26）
+
+## 14.1.2 数据类型映射与描述符（E59，2026-12-26）
+
+**开题卡点**：`GetMethodID` 明明传了方法名，为什么还要传一串密文？答案=**同名重载**——`show(Int)`/`show(String)` 同名共存，名字查号命中两份，ART 无法裁决；方法名是第一把钥匙，**描述符密文是第二把**。E58 ④ 报错里 ART 试的 `sayHiVsCpp__` 变体就是找这把钥匙的痕迹。
+
+### 密文的真身：class 文件的母语
+
+JNI 没有发明方言——JVM 规范里方法在 class 文件中**本来就存成** `(参数描述符)返回值描述符`。查号 = 你传的密文与 class 文件里的密文做**字符串全等比对**。用 `javap -s -p` 拆我们自己的编译产物对账：
+
+| Kotlin 声明 | class 文件 descriptor | E59 实测 |
+|---|---|---|
+| `fun show(value: Int)` | `(I)V` | GetMethodID 命中 → v=42（e59a） |
+| `fun show(value: String)` | `(Ljava/lang/String;)V` | 命中另一人（⑤b） |
+| `nativeTruth(long)` | `(J)Z` | 传 `(J)V` 错密文 → null（e59b） |
+| `nativeEcho(String)` | `(Ljava/lang/String;)Ljava/lang/String;` | 句柄→翻译→盖章（e59d） |
+
+字母表速记：基本型取首字母（Z B C S I J F D V）；**long 不让 L**（L 是对象专用，long 顶 J 上）；对象=`L全名;`（斜杠分隔）；数组打头 `[`（`[I`=int[]）。
+
+### Java → C 类型映射合同
+
+| Java | 密文 | C 侧 | 关键点 |
+|---|---|---|---|
+| boolean | `Z` | jboolean | **u8**——陷阱① |
+| char | `C` | jchar | **u16 UTF-16 码元**，≠ C 的 char |
+| int / long | `I` / `J` | jint / jlong | **固定 s32/s64**——C 的 int 宽度平台相关，j\* 是翻译合同的保底承诺 |
+| 对象/数组 | `L…;` / `[` | jobject | **句柄≠指针**——陷阱③ |
+
+### 三陷阱实测（E59 四连）
+
+![E59 数据类型映射与描述符：左=密文三处现身对账（注册表/GetMethodID/javap class 文件）裁决字符串全等比对，右=Java→C 类型映射合同（jboolean u8 截断坑/jobject 句柄），底=实测四连证据（256→false 等）](img/16-JNI类型映射与描述符.svg)
+拆解：本图主线是"同一语言的三处对账"——JNI 密文、GetMethodID 参数、class 文件 descriptor 三者一字不差；右下角句柄视角为下一节引用类型铺地基。
+
+- **陷阱① jboolean 截断**（⑥ 按钮，`native_truth`）：C 里 `jboolean raw = (jboolean) value;` 直接强转——实测 `1→true · 255→true · 256→false(!) · 257→true`：256 & 0xFF = 0。jlong 悄悄塞进 u8 只剩低 8 位，生产级暗雷。
+- **陷阱② jstring ≠ char\***（⑦ 按钮，`native_echo`）：logcat 拿到句柄本体 `0x7fe4a27efc`——它是引用表的钥匙不是文字；`GetStringUTFChars` 译出 19 字节「你好，JNI 句柄」，盖章回传。**纪律：GetString 与 Release 成对出现**。
+- **陷阱③ 引用类型全是 jobject 马甲**：GC 搬家对象、句柄纹丝不动——下一节 LocalRef/GlobalRef 的地基。
+- **附加证据 ⑤c 错密文**：`(J)V` 对不上 show 任何重载 → `E/JniNative: GetMethodID(show, (J)V) 返回 null —— 名字对、密文对不上任何重载 → 查无此人`（C 侧先验空，不崩——对比 E58 ④ 的 Java 侧炸 ULE，查号失败的两条死法都实拍过了）。
+
+**①同名双胞胎分流**（⑤a/⑤b）：C 用 `(I)V` 与 `(Ljava/lang/String;)V` 两把钥匙开同一把 `show` 锁，各自命中不同重载，同毫秒三行取证（发起 → 命中 → 被调中）。
+
+### 实机截图闭环
+
+![E59 ⑤a 实测：状态栏显示「C 用密文 (I)V 挑中了 show(Int)：v=42——同名两人，密文分流」，logcat 同毫秒三行（发起/命中/被调中）](img/e59a-重载密文分流.png)
+拆解：方法名相同、密文不同 → 各回各家；这就是 ④ 炸弹里 `__` 变体存在的原因。
+
+![E59 ⑤c 实测：错密文 (J)V 按下后状态栏提示查 logcat——GetMethodID 返回 null，C 侧先验空没有崩溃](img/e59b-错密文查无此人.png)
+拆解：查号失败在 C 侧表现为 null（返回 nullptr 的返回值），在 Java 侧查静态方法失败才炸 ULE——同一个契约两种死法。
+
+![E59 ⑥ 实测：状态栏显示 nativeTruth 四连 1→true · 255→true · 256→false · 257→true——jlong 截成 u8，256 只剩 0](img/e59c-jboolean截断坑.png)
+拆解：255 和 257 都 true、唯独 256 false——这是 `& 0xFF` 截断最锋利的证词，背 8 遍不如实拍这一张。
+
+![E59 ⑦ 实测：状态栏显示「jstring 是句柄不是 char*（logcat 看 0x7fe4a27efc）→ C 翻译盖章返回：C 盖章→你好，JNI 句柄」](img/e59d-jstring翻译盖章.png)
+拆解：句柄指针与译出的 UTF-8 文字同时出现在 logcat——"钥匙"与"门后的文字"一次看全。
+
+**自动化插曲**：中途用户切到第 8 课页面（焦点被抢）+ 进程重启 pid 换新（30163→30861），⑥⑦ 首轮点按证据落空——PID 过滤是把双刃剑：查错 pid 等于查无此人。重验焦点 + 换 pid 后全部拿到。
+
+- **状态**：✅ E59 已实机验收（2026-12-26）；下一小节：JNI 引用类型（LocalRef / GlobalRef / WeakGlobalRef，E52 WeakReference 回指）

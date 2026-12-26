@@ -85,5 +85,53 @@
             android:layout_marginTop="6dp"
             android:text="④ sayHiVsCpp()——赌：编译期/加载期/首次调用？" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="E59 · ⑤⑥⑦ 描述符密文与类型翻译"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_overload_int"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑤a 同名双胞胎：密文 (I)V → 挑中 show(Int)" />
+
+        <Button
+            android:id="@+id/btn_overload_str"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑤b 同名双胞胎：密文 (Ljava/lang/String;)V → 挑中 show(String)" />
+
+        <Button
+            android:id="@+id/btn_overload_wrong"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑤c 错密文 (J)V：名字对密文错会怎样？" />
+
+        <Button
+            android:id="@+id/btn_bool_trap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑥ jboolean 截断坑：1/255/256/257 四连" />
+
+        <Button
+            android:id="@+id/btn_string_echo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="⑦ jstring 翻译盖章：句柄 → UTF-8 → 回传" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:contentDescription="底部占位：让最后一个按钮能滚离手势条区域" />
+
     </LinearLayout>
 </ScrollView>
