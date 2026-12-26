@@ -10,10 +10,10 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
 // ═══ ① 静态注册 ═══
-// 类 com.zhao.artexplore.c14.JniLab 的方法 helloFromCpp
-// → 公式拼出符号 Java_com_zhao_artexplore_c14_JniLab_helloFromCpp（一个字符都不能差）
+// 类 com.zhao.artexplore.c14.JniLabActivity 的方法 helloFromCpp
+// → 公式拼出符号 Java_com_zhao_artexplore_c14_JniLabActivity_helloFromCpp（一个字符都不能差）
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_zhao_artexplore_c14_JniLab_helloFromCpp(JNIEnv* env, jobject /*thiz*/) {
+Java_com_zhao_artexplore_c14_JniLabActivity_helloFromCpp(JNIEnv* env, jobject /*thiz*/) {
   LOGI("helloFromCpp 被调到了！C 世界向你问好（tid=%d：C 就跑在调用者的线程上）", gettid());
   // 数据翻译也是契约的一半：C 字符串必须经 env 构造成 jstring 才能还给 Java
   return env->NewStringUTF("Hi from C++（静态注册：名字撞上了）");
@@ -52,7 +52,7 @@ static const JNINativeMethod kMethods[] = {
 JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void* /*reserved*/) {
   JNIEnv* env = nullptr;
   if (vm->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
-  jclass cls = env->FindClass("com/zhao/artexplore/c14/JniLab");
+  jclass cls = env->FindClass("com/zhao/artexplore/c14/JniLabActivity");
   if (cls == nullptr) return JNI_ERR;
   if (env->RegisterNatives(cls, kMethods, sizeof(kMethods) / sizeof(JNINativeMethod)) != JNI_OK) {
     return JNI_ERR;
