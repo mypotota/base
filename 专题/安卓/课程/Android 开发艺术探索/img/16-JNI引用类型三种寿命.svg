@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 760" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a7a68"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="760" fill="#FBFAF7"/>
+
+  <!-- ═══ 左：三兄弟寿命表 ═══ -->
+  <text x="30" y="44" font-size="21" font-weight="bold" fill="#4a3f33">左表 · 三种引用 = 三种寿命契约</text>
+  <rect x="28" y="58" width="560" height="322" rx="14" fill="#ffffff" stroke="#d8cfc0"/>
+
+  <!-- 表头 -->
+  <rect x="44" y="74" width="150" height="40" rx="8" fill="#efe9dd"/>
+  <rect x="200" y="74" width="120" height="40" rx="8" fill="#efe9dd"/>
+  <rect x="326" y="74" width="120" height="40" rx="8" fill="#efe9dd"/>
+  <rect x="452" y="74" width="120" height="40" rx="8" fill="#efe9dd"/>
+  <text x="119" y="100" font-size="15" font-weight="bold" fill="#4a3f33" text-anchor="middle">引用类型</text>
+  <text x="260" y="94" font-size="14" font-weight="bold" fill="#4a3f33" text-anchor="middle">存活到</text>
+  <text x="386" y="94" font-size="14" font-weight="bold" fill="#4a3f33" text-anchor="middle">GC root?</text>
+  <text x="512" y="94" font-size="14" font-weight="bold" fill="#4a3f33" text-anchor="middle">典型死法</text>
+
+  <!-- 行1 LocalRef -->
+  <rect x="44" y="122" width="150" height="70" rx="8" fill="#f3ead9"/>
+  <text x="119" y="152" font-size="15" font-weight="bold" fill="#7a5c2e" text-anchor="middle">LocalRef</text>
+  <text x="119" y="174" font-size="12" fill="#8a7a68" text-anchor="middle">帧内自动发</text>
+  <text x="260" y="152" font-size="14" fill="#4a3f33" text-anchor="middle">当前 native</text>
+  <text x="260" y="172" font-size="14" fill="#4a3f33" text-anchor="middle">方法帧</text>
+  <text x="386" y="162" font-size="14" fill="#4a3f33" text-anchor="middle">整帧隐式是</text>
+  <text x="512" y="152" font-size="13" fill="#c0392b" text-anchor="middle">返回整表回收</text>
+  <text x="512" y="172" font-size="13" fill="#c0392b" text-anchor="middle">存全局=悬空雷</text>
+
+  <!-- 行2 GlobalRef -->
+  <rect x="44" y="200" width="150" height="70" rx="8" fill="#e8f0e4"/>
+  <text x="119" y="230" font-size="15" font-weight="bold" fill="#3e6b47" text-anchor="middle">GlobalRef</text>
+  <text x="119" y="252" font-size="12" fill="#7a9280" text-anchor="middle">NewGlobalRef</text>
+  <text x="260" y="230" font-size="14" fill="#4a3f33" text-anchor="middle">直到你调</text>
+  <text x="260" y="250" font-size="14" fill="#4a3f33" text-anchor="middle">DeleteGlobalRef</text>
+  <text x="386" y="240" font-size="14" fill="#3e6b47" font-weight="bold" text-anchor="middle">显式 root ✔</text>
+  <text x="512" y="240" font-size="13" fill="#4a3f33" text-anchor="middle">忘 Delete</text>
+  <text x="512" y="260" font-size="13" fill="#4a3f33" text-anchor="middle">= 泄漏</text>
+
+  <!-- 行3 WeakGlobalRef -->
+  <rect x="44" y="278" width="150" height="70" rx="8" fill="#e9edf4"/>
+  <text x="119" y="308" font-size="14" font-weight="bold" fill="#46597a" text-anchor="middle">WeakGlobalRef</text>
+  <text x="119" y="330" font-size="12" fill="#7d8aa0" text-anchor="middle">NewWeakGlobalRef</text>
+  <text x="260" y="308" font-size="14" fill="#4a3f33" text-anchor="middle">你持有的钥匙</text>
+  <text x="260" y="328" font-size="14" fill="#4a3f33" text-anchor="middle">但对象可被收</text>
+  <text x="386" y="318" font-size="14" fill="#4a3f33" text-anchor="middle">否——不锁</text>
+  <text x="512" y="318" font-size="13" fill="#4a3f33" text-anchor="middle">IsSameObject</text>
+  <text x="512" y="338" font-size="13" fill="#4a3f33" text-anchor="middle">(w, null) 验尸</text>
+
+  <rect x="44" y="358" width="528" height="12" rx="6" fill="none"/>
+  <text x="308" y="404" font-size="15" font-weight="bold" fill="#7a5c2e" text-anchor="middle">同一 jobject 马甲，三种寿命——查的是表，不是对象</text>
+
+  <!-- ═══ 右上：悬空时间线 ═══ -->
+  <text x="620" y="44" font-size="21" font-weight="bold" fill="#4a3f33">右上 · 悬空雷引信（E60 ① 实拍）</text>
+  <rect x="618" y="58" width="534" height="322" rx="14" fill="#ffffff" stroke="#d8cfc0"/>
+
+  <!-- t1 -->
+  <rect x="640" y="80" width="490" height="118" rx="10" fill="#fdf6ec" stroke="#e0c9a0"/>
+  <text x="660" y="106" font-size="15" font-weight="bold" fill="#7a5c2e">t1 · ①a 埋雷（nativeStowLocalRef 帧内）</text>
+  <text x="660" y="132" font-size="14" fill="#4a3f33">NewStringUTF → 帧引用表 index 10 挂新钥匙</text>
+  <text x="660" y="156" font-size="14" fill="#4a3f33">钥匙 0x7233f7b029 存入全局变量 g_stale</text>
+  <text x="660" y="180" font-size="13" fill="#8a7a68">Java 侧摸不到这个句柄——没人"在用它"</text>
+
+  <!-- arrow t1 -> t2 -->
+  <line x1="885" y1="198" x2="885" y2="226" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="900" y="218" font-size="13" fill="#8a7a68">方法 return</text>
+
+  <!-- t2 -->
+  <rect x="640" y="228" width="490" height="118" rx="10" fill="#fdeceb" stroke="#e4a49e"/>
+  <text x="660" y="254" font-size="15" font-weight="bold" fill="#c0392b">t2 · ①b 引爆（方法已返回后的下一帧）</text>
+  <text x="660" y="280" font-size="14" fill="#4a3f33">帧表整体 pop → 0x7233f7b029 成野钥匙</text>
+  <text x="660" y="304" font-size="14" fill="#c0392b" font-weight="bold">拿它 GetStringUTFChars → CheckJNI 抓包</text>
+  <text x="660" y="328" font-size="13" fill="#c0392b">"invalid local reference (popped at index 10 in a table of size 7)" → SIGABRT</text>
+
+  <rect x="640" y="356" width="490" height="16" rx="8" fill="none"/>
+
+  <!-- ═══ 右下：强弱验尸 ═══ -->
+  <text x="620" y="410" font-size="21" font-weight="bold" fill="#4a3f33">右下 · 强/弱验尸对照（E60 ③ 实拍，gc×2 后）</text>
+  <rect x="618" y="424" width="534" height="180" rx="14" fill="#ffffff" stroke="#d8cfc0"/>
+
+  <rect x="640" y="442" width="245" height="140" rx="10" fill="#e8f0e4"/>
+  <text x="762" y="470" font-size="15" font-weight="bold" fill="#3e6b47" text-anchor="middle">强引用组 tokenA</text>
+  <text x="762" y="498" font-size="14" fill="#4a3f33" text-anchor="middle">Java 置空 + gc×2</text>
+  <text x="762" y="526" font-size="16" font-weight="bold" fill="#3e6b47" text-anchor="middle">alive = true ✔</text>
+  <text x="762" y="552" font-size="13" fill="#4a3f33" text-anchor="middle">它自己就是 root，</text>
+  <text x="762" y="570" font-size="13" fill="#4a3f33" text-anchor="middle">锁死对象 = 泄漏根源</text>
+
+  <rect x="905" y="442" width="245" height="140" rx="10" fill="#e9edf4"/>
+  <text x="1027" y="470" font-size="15" font-weight="bold" fill="#46597a" text-anchor="middle">弱引用组 tokenB</text>
+  <text x="1027" y="498" font-size="14" fill="#4a3f33" text-anchor="middle">Java 置空 + gc×2</text>
+  <text x="1027" y="526" font-size="16" font-weight="bold" fill="#c0392b" text-anchor="middle">alive = false ✘ 已回收</text>
+  <text x="1027" y="552" font-size="13" fill="#4a3f33" text-anchor="middle">不锁对象，任 GC 收割</text>
+  <text x="1027" y="570" font-size="13" fill="#4a3f33" text-anchor="middle">= E52 WeakReference 验尸法 JNI 版</text>
+
+  <!-- ═══ 底：实测证据行 ═══ -->
+  <rect x="28" y="622" width="1124" height="100" rx="14" fill="#f5efe3" stroke="#d8cfc0"/>
+  <text x="590" y="652" font-size="16" font-weight="bold" fill="#7a5c2e" text-anchor="middle">E60 实测三连 · pid 28576 · 17:22</text>
+  <text x="590" y="680" font-size="14" fill="#4a3f33" text-anchor="middle">② GlobalRef 0x3b2e 跨调用复用成功「全局引用登记的字符串」 · ③ 强 true / 弱 false · ① SIGABRT（popped at index 10）</text>
+  <text x="590" y="706" font-size="15" font-weight="bold" fill="#7a5c2e" text-anchor="middle">一句话收拢：GlobalRef 抓 root 是主动锁，WeakGlobalRef 只挂观察；LocalRef 离开帧就是废钥匙</text>
+</svg>

@@ -115,7 +115,9 @@ JNI 没有发明方言——JVM 规范里方法在 class 文件中**本来就存
 - **陷阱① jboolean 截断**（⑥ 按钮，`native_truth`）：C 里 `jboolean raw = (jboolean) value;` 直接强转——实测 `1→true · 255→true · 256→false(!) · 257→true`：256 & 0xFF = 0。jlong 悄悄塞进 u8 只剩低 8 位，生产级暗雷。
 - **陷阱② jstring ≠ char\***（⑦ 按钮，`native_echo`）：logcat 拿到句柄本体 `0x7fe4a27efc`——它是引用表的钥匙不是文字；`GetStringUTFChars` 译出 19 字节「你好，JNI 句柄」，盖章回传。**纪律：GetString 与 Release 成对出现**。
 - **陷阱③ 引用类型全是 jobject 马甲**：GC 搬家对象、句柄纹丝不动——下一节 LocalRef/GlobalRef 的地基。
-- **附加证据 ⑤c 错密文**：`(J)V` 对不上 show 任何重载 → `E/JniNative: GetMethodID(show, (J)V) 返回 null —— 名字对、密文对不上任何重载 → 查无此人`（C 侧先验空，不崩——对比 E58 ④ 的 Java 侧炸 ULE，查号失败的两条死法都实拍过了）。
+- **附加证据 ⑤c 错密文**：`(J)V` 对不上 show 任何重载 → `E/JniNative: GetMethodID(show, (J)V) 返回 null —— 名字对、密文对不上任何重载 → 查无此人`。
+
+> **⚠️ 预期 vs 实测纠正（本课最值钱的错题）**：我最初写的是"C 侧先验空 return，不崩"——首拍当场殉职。crash buffer 验尸：`java.lang.NoSuchMethodError: no non-static method "Lcom/zhao/artexplore/c14/JniLabActivity;.show(J)V"`。真相：JNI 合同里 GetMethodID 失败**不只返回 null，还往 env 塞了一个 pending 异常**；native 帧不调 `ExceptionClear()` 就 return，pending 异常跨过 JNI 边界逃逸，一回到 Java 侧立刻 FATAL。补上 `env->ExceptionClear()` 后重拍（下图）：LOGE 照打、状态栏照更、进程毫发无损。**结论：查号失败两条死法——Java 侧静态查号失败 = ULE（E58 ④ 实拍）；C 侧查号失败 = pending 异常逃逸（⑤c 首拍实裁）。"返回 null" 只是合同的半句话，"抛 pending 异常"是另一半。**
 
 **①同名双胞胎分流**（⑤a/⑤b）：C 用 `(I)V` 与 `(Ljava/lang/String;)V` 两把钥匙开同一把 `show` 锁，各自命中不同重载，同毫秒三行取证（发起 → 命中 → 被调中）。
 
@@ -124,8 +126,8 @@ JNI 没有发明方言——JVM 规范里方法在 class 文件中**本来就存
 ![E59 ⑤a 实测：状态栏显示「C 用密文 (I)V 挑中了 show(Int)：v=42——同名两人，密文分流」，logcat 同毫秒三行（发起/命中/被调中）](img/e59a-重载密文分流.png)
 拆解：方法名相同、密文不同 → 各回各家；这就是 ④ 炸弹里 `__` 变体存在的原因。
 
-![E59 ⑤c 实测：错密文 (J)V 按下后状态栏提示查 logcat——GetMethodID 返回 null，C 侧先验空没有崩溃](img/e59b-错密文查无此人.png)
-拆解：查号失败在 C 侧表现为 null（返回 nullptr 的返回值），在 Java 侧查静态方法失败才炸 ULE——同一个契约两种死法。
+![E59 ⑤c 实测（ExceptionClear 修复版）：错密文 (J)V 按下后状态栏照常更新「错密文 (J)V → logcat：GetMethodID 返回 null 查无此人（先验空，没崩）」，页面完整无任何崩溃迹象](img/e59b-错密文查无此人.png)
+拆解：这张是修复后重拍的——首拍同一按钮时 app 直接殉职（pending NoSuchMethodError 逃逸，见上方纠正框）。修与不修，同一按钮、两种人生；crash buffer 里那条 FATAL 就是"不修"的遗照。
 
 ![E59 ⑥ 实测：状态栏显示 nativeTruth 四连 1→true · 255→true · 256→false · 257→true——jlong 截成 u8，256 只剩 0](img/e59c-jboolean截断坑.png)
 拆解：255 和 257 都 true、唯独 256 false——这是 `& 0xFF` 截断最锋利的证词，背 8 遍不如实拍这一张。
@@ -133,6 +135,43 @@ JNI 没有发明方言——JVM 规范里方法在 class 文件中**本来就存
 ![E59 ⑦ 实测：状态栏显示「jstring 是句柄不是 char*（logcat 看 0x7fe4a27efc）→ C 翻译盖章返回：C 盖章→你好，JNI 句柄」](img/e59d-jstring翻译盖章.png)
 拆解：句柄指针与译出的 UTF-8 文字同时出现在 logcat——"钥匙"与"门后的文字"一次看全。
 
-**自动化插曲**：中途用户切到第 8 课页面（焦点被抢）+ 进程重启 pid 换新（30163→30861），⑥⑦ 首轮点按证据落空——PID 过滤是把双刃剑：查错 pid 等于查无此人。重验焦点 + 换 pid 后全部拿到。
+**自动化插曲（升级版：crash buffer 法庭）**：E59/E60 取证共翻车三次，全部靠 `logcat -d -b crash`（崩溃缓冲区不随进程死亡清空）验明死因——① ⑤c 首拍 pending 异常逃逸（上文已裁）；②③ 两次 `UnsatisfiedLinkError: No implementation found for ... nativeStowGlobalRef()`：我在 Kotlin 写 `nativeStowGlobalRef`、C 里却叫 `_stowGlobalRef`，静态注册公式 `Java_类名_方法名` 用的是 **Kotlin 方法名**，差 6 个字符=查无此人——**E58 FindClass 类名错事故的重演**。同款坑翻车两次本身就是教材：静态注册的裁决方是运行时字符串全等，不是编译器，C/Kotlin 各写一遍名字就埋了雷。另：取证脚本第一版 `subprocess.run(["adb", "-s 9813e34c", ...])` 把序列号整个塞进一个 argv，adb 视为未知旗标、stdout 永远空——shell 字符串天然分词，argv 列表必须自己拆。
 
-- **状态**：✅ E59 已实机验收（2026-12-26）；下一小节：JNI 引用类型（LocalRef / GlobalRef / WeakGlobalRef，E52 WeakReference 回指）
+- **状态**：✅ E59 已实机验收（2026-12-26，含 ⑤c 修复版重拍）；下一小节：JNI 引用类型（LocalRef / GlobalRef / WeakGlobalRef，E52 WeakReference 回指）
+
+## 14.1.3 引用类型与三种寿命（E60，2026-12-26）
+
+**开题裁决（你的猜想 vs 实机真相）**：开节问题——"把 LocalRef 存进全局变量，方法返回后还能用吗？"你的回答是"这是 Java 对象，GC 看到还有人用它就不回收，所以会内存泄漏"。**对了一半，错位一半**：对的那半——引用确实是 GC root，GlobalRef 正是靠"GC 抓着不放"实现跨调用保活（② 组的理论根基，你已经答出了机制）；错位的那半——题目里的雷是 **LocalRef**，它返回后根本不存在"还有人在用"：Java 侧摸不到这个句柄，它只是一把**作废的野钥匙**。真实死法不是慢性泄漏，而是下一次使用时的**瞬间殉职**（① 组实裁：SIGABRT）。泄漏是慢性病，悬空是猝死——普通引用变量存的是"钥匙"不是"对象本身"，这一点贯穿三组实验。
+
+### 三种寿命契约（一张表 + 一张引信图 + 一张验尸图）
+
+| 引用 | 谁发的 | 存活到 | GC root? | 典型死法 |
+|---|---|---|---|---|
+| LocalRef | 帧内自动发（所有 JNI 返回 jobject 的调用） | 当前 native 方法帧 | 整帧隐式是 | 方法返回整表回收；存全局=悬空雷 |
+| GlobalRef | `NewGlobalRef` | 直到 `DeleteGlobalRef` | 显式 ✔ | 忘 Delete = 泄漏（慢性病） |
+| WeakGlobalRef | `NewWeakGlobalRef` | 钥匙在手，对象可被收 | 否——不锁 | `IsSameObject(w, null)` 验尸 |
+
+![E60 引用类型三种寿命：左=三兄弟寿命契约表（存活范围/GC root/死法），右上=悬空雷引信时间线（0x7233f7b029 入表→帧表 pop→野钥匙 GetStringUTFChars→SIGABRT），右下=强/弱引用验尸对照（强 alive=true 锁死 vs 弱 alive=false 已回收），底=E60 实测三连证据行](img/16-JNI引用类型三种寿命.svg)
+拆解：左表立"三种寿命"的心智模型——同一 jobject 马甲三种契约；右上是 ① 组的引信推演（钥匙 0x7233f7b029 从"入表"到"成野"的全过程）；右下把 E52 的 WeakReference 验尸法原样搬进 JNI。
+
+### 实机截图闭环
+
+![E60 ② 实测：②a 登记 + ②b 跨调用复用，状态栏显示「跨调用复用 GlobalRef 成功：「全局引用登记的字符串」——对象被 root 抓着，没被回收」，logcat 同步 `NewGlobalRef 登记 0x3b2e 为 GC root——本方法返回后依然有效`](img/e60a-全局引用跨调用复用.png)
+拆解：两个独立 native 调用，第一个帧早已返回、引用表早已 pop，字符串依然活着——这就是"显式 root"的合同效力，对应上表 GlobalRef 行。
+
+![E60 ③ 实测：③a 强/弱引用分扣两 token + Java 侧双双置空 + gc×2（E52 同款验尸法），③b 状态栏显示「验尸（gc×2 后）：强引用组：活着（root 锁死=泄漏根源）· 弱引用组：已回收✔」，logcat 原句 `强引用组 alive=true（它自己就是 root，锁死）· 弱引用组 alive=false（不锁，任 GC 收割）`](img/e60b-强弱引用验尸.png)
+拆解：同一时刻、同一 gc×2，两组 token 生死相反——差别只有一个：强引用把自己登记成 root，弱引用只挂观察。这正是你开题回答里"GC 看到有人用就不回收"的正确版本与错误版本同框。
+
+![E60 ① 实测：①b 引爆约 2 秒后拍摄——JNI 实验台已整个消失，屏幕弹回主目录页（进程殉职现场）；crash buffer 遗照 `JNI DETECTED ERROR IN APPLICATION: jstring is an invalid local reference: 0x7233f7b029 (popped reference at index 10 in a table of size 7)` → `Fatal signal 6 (SIGABRT)`](img/e60c-悬空引用引爆进程死.png)
+拆解：画面上没有崩溃弹窗（SIGABRT 直接杀进程，系统只把 task 弹回根 Activity）——实验台的"尸体"不在屏幕上，在 crash buffer 里。悬空引用的死法是猝死不是弹窗。
+
+### 生产避坑清单（14.1 收官）
+
+- **GetStringUTFChars / ReleaseStringUTFChars 必成对**（E59 ⑦）；GetNew 出来的引用与 Delete 也成对——JNI 资源全是手动契约。
+- **跨帧持有 jobject 只有 GlobalRef 一条路**；存静态变量前先 `NewGlobalRef`，不再用时 `DeleteGlobalRef`（监听器/回调缓存/单例缓存都是高危区）。
+- **GetMethodID/FindClass 失败处理 = 验 null + ExceptionClear 两步都做**——只判 null 不清异常，pending NoSuchMethodError 照样炸（E59 ⑤c 实裁）。
+- **C 函数名与 Kotlin 方法名逐字符全等**（静态注册公式 `Java_类名_方法名`），同款坑已翻车两次（E58 FindClass + E60 符号名）——两端各写一遍名字的契约，靠人眼保真是天生的雷。
+- **弱引用使用前必验尸**：`IsSameObject(weakRef, nullptr)` 为真就重建/放弃，绝不直接用——E52 的观察者语义在 JNI 完全同构。
+- **CheckJNI 是免费的质检员**：debug 构建自动开启，悬空引用当场 SIGABRT 而不是随机内存损坏——"早点死"是恩赐不是折磨。
+
+- **状态**：✅ E60 已实机验收（2026-12-26，四段证据 + 三发事故全裁）；下一小节：14.2 NDK 开发走读（交叉编译 / ABI / CMake / loadLibrary 全链）
