@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 724" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <rect width="880" height="724" fill="#FBFAF7"/>
+  <text x="440" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#3A3833">JNI 两种注册契约：静态靠名字撞 vs 动态表挂号（2026-12-26 实测）</text>
+  <text x="440" y="56" text-anchor="middle" font-size="12" fill="#8A867E">同一件事的两端：Java 一行 external 声明 ↔ C 侧一个函数——契约强弱决定错误暴露时机</text>
+
+  <!-- ═══ 左：静态注册（76..456）═══ -->
+  <rect x="28" y="76" width="404" height="380" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="102" font-size="14" font-weight="bold" fill="#B27A2E">静态注册：靠名字撞（弱契约）</text>
+  <g>
+    <rect x="44" y="118" width="368" height="70" rx="8" fill="#FFF9EC" stroke="#E8A34C"/>
+    <text x="54" y="140" font-size="11" font-weight="bold" fill="#B27A2E">编译期：C 不参与——gradle 只管搬 .so</text>
+    <text x="54" y="158" font-size="10.5" fill="#8A6B3A">改错名？编译器一声不吭</text>
+    <text x="54" y="176" font-size="10.5" fill="#8A6B3A">e58d 旁证：错名 APK 照样装机成功</text>
+
+    <rect x="44" y="200" width="368" height="70" rx="8" fill="#FFF9EC" stroke="#E8A34C"/>
+    <text x="54" y="222" font-size="11" font-weight="bold" fill="#B27A2E">loadLibrary：只 dlopen + 回调 JNI_OnLoad</text>
+    <text x="54" y="240" font-size="10.5" fill="#8A6B3A">不逐个核对方法名——照样无感</text>
+    <text x="54" y="258" font-size="10.5" fill="#8A6B3A">你的赌点 C：此刻也没拦住</text>
+
+    <rect x="44" y="282" width="368" height="92" rx="8" fill="#FBE3E3" stroke="#D95B5B" stroke-width="1.5"/>
+    <text x="54" y="304" font-size="11" font-weight="bold" fill="#B24343">首次调用：ART 按公式拼符号去 .so 查号</text>
+    <text x="54" y="322" font-size="10.5" fill="#8A5A5A">公式：Java_类名(点→下划线)_方法名</text>
+    <text x="54" y="340" font-size="10.5" fill="#8A5A5A">e58d 实拍：ART 报出它试过的两个公式名</text>
+    <text x="54" y="358" font-size="10.5" fill="#8A5A5A">（基础形 + __ 重载变体形）→ 当场炸 ULE</text>
+
+    <text x="44" y="400" font-size="10.5" fill="#3A3833">✓ 命中时（e58a）：C 返回「Hi from C++」</text>
+    <text x="44" y="418" font-size="10.5" fill="#3A3833">✓ 且 C 线程 = 调用者线程（tid=7137 铁证）</text>
+  </g>
+
+  <!-- ═══ 右：动态注册（76..456）═══ -->
+  <rect x="448" y="76" width="404" height="380" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="468" y="102" font-size="14" font-weight="bold" fill="#3E7D4C">动态注册：表挂号（强契约）</text>
+  <g>
+    <rect x="468" y="118" width="368" height="92" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="478" y="140" font-size="11" font-weight="bold" fill="#3E7D4C">loadLibrary 时 ART 回调 JNI_OnLoad</text>
+    <text x="478" y="158" font-size="10.5" fill="#3E6B4A">RegisterNatives(类, {方法名, 签名, 函数指针})</text>
+    <text x="478" y="176" font-size="10.5" fill="#3E6B4A">实测：页面打开即挂号完成——还没人点过按钮</text>
+    <text x="478" y="194" font-size="10.5" fill="#3E6B4A">16:24:02.240 同毫秒成对日志（e58 开屏）</text>
+
+    <rect x="468" y="222" width="368" height="70" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="478" y="244" font-size="11" font-weight="bold" fill="#3E7D4C">之后的调用：直接查表命中</text>
+    <text x="478" y="262" font-size="10.5" fill="#3E6B4A">实测 e58b：C 函数名 native_add ≠ 公式</text>
+    <text x="478" y="280" font-size="10.5" fill="#3E6B4A">照样调到，17+25=42——名字随便起</text>
+
+    <rect x="468" y="304" width="368" height="70" rx="8" fill="#E7F2E9" stroke="#5B9B6D"/>
+    <text x="478" y="326" font-size="11" font-weight="bold" fill="#3E7D4C">契约错误 = 加载期暴露</text>
+    <text x="478" y="344" font-size="10.5" fill="#3E6B4A">实测彩蛋：FindClass 类名写错 → JNI_OnLoad</text>
+    <text x="478" y="362" font-size="10.5" fill="#3E6B4A">返回 JNI_ERR → 页面一打开进程就崩</text>
+
+    <text x="468" y="400" font-size="10.5" fill="#3A3833">错误暴露越早，契约越强（开发期能逮住）</text>
+    <text x="468" y="418" font-size="10.5" fill="#3A3833">与 Manifest 组件登记同构——两端契约主线</text>
+  </g>
+
+  <!-- ═══ 底：实测四连（476..676）═══ -->
+  <rect x="28" y="476" width="824" height="200" rx="10" fill="#FFFFFF" stroke="#E5E1D8"/>
+  <text x="48" y="502" font-size="14" font-weight="bold" fill="#2F6FB4">实测四连（真机 Android 17 / API 37 · pid 602/7137）</text>
+  <g font-size="11" fill="#3A3833">
+    <text x="48" y="528">① 静态：helloFromCpp 名字撞上 → C 返回「Hi from C++」，tid=调用者线程（e58a）</text>
+    <text x="48" y="548">② 动态：C 函数名 native_add ≠ 公式照样命中，nativeAdd(17,25)=42（e58b）</text>
+    <text x="48" y="568">③ C 调 Java：CallVoidMethod 回电 onNativeCallback——Java→C→Java 同毫秒往返（e58c）</text>
+    <text x="48" y="588">④ 错配：首次调用才炸 UnsatisfiedLinkError——ART 自己报出尝试过的两个公式名（e58d）</text>
+    <text x="48" y="620" font-weight="bold" fill="#B24343">事故教材：FindClass 类名写成 JniLab（实际 JniLabActivity）→ JNI_OnLoad 返回 JNI_ERR → 页面一开即崩</text>
+    <text x="48" y="640" fill="#8A867E" font-size="10.5">——动态契约「加载期暴露」的活教材；对照静态版：改类名忘改 C 函数名要等用户点下才炸</text>
+  </g>
+
+  <text x="440" y="700" text-anchor="middle" font-size="12" fill="#8A867E">一句总结：静态注册=两边各自默写公式；动态注册=启动时主动挂号——从撞运气到强契约</text>
+</svg>
