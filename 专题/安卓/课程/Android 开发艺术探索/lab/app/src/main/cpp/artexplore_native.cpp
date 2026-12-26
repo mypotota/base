@@ -71,7 +71,10 @@ static void call_show_by_sig(JNIEnv* env, jobject thiz, const char* sig, bool is
   jclass cls = env->GetObjectClass(thiz);
   jmethodID mid = env->GetMethodID(cls, "show", sig);
   if (mid == nullptr) {
-    LOGE("GetMethodID(show, %s) 返回 null —— 名字对、密文对不上任何重载 → 查无此人（不崩，先验空）", sig);
+    LOGE("GetMethodID(show, %s) 返回 null —— 名字对、密文对不上任何重载 → 查无此人", sig);
+    // JNI 规范：GetMethodID 失败会往 env 里塞一个 pending NoSuchMethodError，
+    // 不清掉带出 native 帧 = Java 侧当场炸（E59 实测三连 FATAL 的元凶）
+    env->ExceptionClear();
     env->DeleteLocalRef(cls);
     return;
   }
@@ -122,4 +125,66 @@ Java_com_zhao_artexplore_c14_JniLabActivity_nativeEcho(JNIEnv* env, jobject /*th
   std::string stamped = std::string("C 盖章→") + utf;
   env->ReleaseStringUTFChars(msg, utf); // 纪律：用完必还
   return env->NewStringUTF(stamped.c_str());
+}
+
+// ═══ E60 · 引用类型：三种寿命 ═══
+// 局部引用（LocalRef）只在「本次 native 调用」的引用表里有效——方法返回整张表销毁；
+// 全局引用（GlobalRef）显式登记为 GC root，跨调用有效，纪律 = 配对 DeleteGlobalRef；
+// 弱全局引用（WeakGlobalRef）不锁对象（E52 WeakReference 同款），对象可被 GC 收割。
+static jobject g_staleLocal = nullptr;  // ① 埋雷：LocalRef 存全局
+static jobject g_globalRef = nullptr;   // ② 正解：GlobalRef
+static jobject g_strongRef = nullptr;   // ③ 强引用对照组（扣 tokenA）
+static jobject g_weakRef = nullptr;     // ③ 弱引用实验组（挂 tokenB）
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zhao_artexplore_c14_JniLabActivity_nativeStowLocalRef(JNIEnv* env, jobject /*thiz*/) {
+  g_staleLocal = env->NewStringUTF("第一次调用创建的本地引用");
+  LOGI("已把 LocalRef %p 存入全局变量——方法即将返回，这张引用表的条目将被整体回收",
+       (void*) g_staleLocal);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_zhao_artexplore_c14_JniLabActivity_nativeUseStaleLocal(JNIEnv* env, jobject /*thiz*/) {
+  LOGI("第二次调用：拿旧钥匙 %p 去开已换锁的门……", (void*) g_staleLocal);
+  const char* s = env->GetStringUTFChars((jstring) g_staleLocal, nullptr); // CheckJNI 抓包点
+  std::string r = std::string("居然没死？") + s;
+  env->ReleaseStringUTFChars((jstring) g_staleLocal, s);
+  return env->NewStringUTF(r.c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zhao_artexplore_c14_JniLabActivity_nativeStowGlobalRef(JNIEnv* env, jobject /*thiz*/) {
+  jstring local = env->NewStringUTF("全局引用登记的字符串");
+  g_globalRef = env->NewGlobalRef(local);
+  env->DeleteLocalRef(local); // 局部引用用完即删；全局引用自己管寿命
+  LOGI("NewGlobalRef 登记 %p 为 GC root——本方法返回后依然有效", (void*) g_globalRef);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_zhao_artexplore_c14_JniLabActivity_nativeUseGlobalRef(JNIEnv* env, jobject /*thiz*/) {
+  const char* s = env->GetStringUTFChars((jstring) g_globalRef, nullptr);
+  LOGI("跨调用复用 GlobalRef 成功：「%s」——对象被 root 抓着，没被回收", s);
+  jstring r = env->NewStringUTF(s);
+  env->ReleaseStringUTFChars((jstring) g_globalRef, s);
+  return r;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_zhao_artexplore_c14_JniLabActivity_nativeStowStrongAndWeak(JNIEnv* env, jobject /*thiz*/,
+                                                              jobject strongToken, jobject weakToken) {
+  g_strongRef = env->NewGlobalRef(strongToken);
+  g_weakRef = env->NewWeakGlobalRef(weakToken);
+  LOGI("强引用扣住 tokenA、弱引用只挂 tokenB——Java 侧即将双双置空 + gc×2（E52 验尸法）");
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_zhao_artexplore_c14_JniLabActivity_nativeCheckStrongAndWeak(JNIEnv* env, jobject /*thiz*/) {
+  bool strongAlive = env->IsSameObject(g_strongRef, nullptr) != JNI_TRUE;
+  bool weakAlive = env->IsSameObject(g_weakRef, nullptr) != JNI_TRUE; // 弱引用：被收走后与 null 同值
+  LOGI("验尸：强引用组 alive=%s（它自己就是 root，锁死）· 弱引用组 alive=%s（不锁，任 GC 收割）",
+       strongAlive ? "true" : "false", weakAlive ? "true" : "false");
+  return env->NewStringUTF(strongAlive
+      ? (weakAlive ? "两组都活着（tokenB 没收走？再加一次 gc）"
+                   : "强引用组：活着（root 锁死=泄漏根源）· 弱引用组：已回收✔")
+      : (weakAlive ? "强引用组被回收（异常！）· 弱引用组活着（异常！）" : "两组都回收了（强引用组不该回收？）"));
 }

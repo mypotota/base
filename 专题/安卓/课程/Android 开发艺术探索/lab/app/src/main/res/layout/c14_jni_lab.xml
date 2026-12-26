@@ -128,6 +128,56 @@
             android:layout_marginTop="6dp"
             android:text="⑦ jstring 翻译盖章：句柄 → UTF-8 → 回传" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="E60 · 引用类型：LocalRef / GlobalRef / WeakGlobalRef"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_local_stow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="①a 埋雷：LocalRef 存全局变量" />
+
+        <Button
+            android:id="@+id/btn_local_boom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="①b 引爆：复用旧句柄（进程会死！）" />
+
+        <Button
+            android:id="@+id/btn_global_stow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="②a 正解：NewGlobalRef 登记 GC root" />
+
+        <Button
+            android:id="@+id/btn_global_use"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="②b 跨调用复用全局引用" />
+
+        <Button
+            android:id="@+id/btn_ref_stow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="③a 强/弱引用分扣两 token + 置空" />
+
+        <Button
+            android:id="@+id/btn_ref_check"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="③b 验尸：谁活着？（E52 同款）" />
+
         <Space
             android:layout_width="match_parent"
             android:layout_height="140dp"

@@ -57,6 +57,18 @@ class JniLabActivity : LifecycleLogActivity() {
   private external fun nativeTruth(value: Long): Boolean
   private external fun nativeEcho(msg: String): String
 
+  // ── E60 引用类型：埋雷 / 正解 / 强弱对照 ──
+  private external fun nativeStowLocalRef()
+  private external fun nativeUseStaleLocal(): String
+  private external fun nativeStowGlobalRef()
+  private external fun nativeUseGlobalRef(): String
+  private external fun nativeStowStrongAndWeak(strongToken: Any, weakToken: Any)
+  private external fun nativeCheckStrongAndWeak(): String
+
+  /** ③ 的两个 token：分别给强引用和弱引用扣住，Java 侧不再持有 */
+  private var tokenStrong: Any? = null
+  private var tokenWeak: Any? = null
+
   /** 同名双胞胎之一：C 用密文 (I)V 挑中的那个 */
   fun show(value: Int) {
     Log.i(TAG, "[密文分流] show(Int) 被调中：v=$value")
@@ -149,6 +161,41 @@ class JniLabActivity : LifecycleLogActivity() {
       Log.i(TAG, "[jstring] 发起 nativeEcho(\"你好，JNI 句柄\")")
       val back = nativeEcho("你好，JNI 句柄")
       updateStatus("jstring 是句柄不是 char*（logcat 看 %p）→ C 翻译盖章返回：「$back」")
+    }
+
+    // ── E60 引用类型 ──
+    // ① 埋雷：LocalRef 存全局变量（方法返回后引用表销毁，句柄悬空）
+    binding.btnLocalStow.setOnClickListener {
+      nativeStowLocalRef()
+      updateStatus("雷已埋：LocalRef 已存全局变量（该方法已返回）——现在点 ①b 引爆")
+    }
+    // ① 引爆：复用已失效句柄 → debug 包 CheckJNI 当场抓包（SIGABRT，进程死，不可 catch）
+    binding.btnLocalBoom.setOnClickListener {
+      Log.i(TAG, "[悬空] 即将复用已失效的 LocalRef……（进程可能当场死，看 logcat）")
+      val back = nativeUseStaleLocal()
+      updateStatus("居然活着？返回：$back（CheckJNI 没开？看 logcat 取证）")
+    }
+    // ② 正解：GlobalRef 登记 GC root，跨调用随便用
+    binding.btnGlobalStow.setOnClickListener {
+      nativeStowGlobalRef()
+      updateStatus("GlobalRef 已登记为 GC root——跨方法返回依然有效，点 ②b 复用")
+    }
+    binding.btnGlobalUse.setOnClickListener {
+      val back = nativeUseGlobalRef()
+      updateStatus("跨调用复用 GlobalRef 成功：「$back」——对象被 root 抓着，没被回收")
+    }
+    // ③ 强/弱对照（E52 验尸法 JNI 版）：两个 token 分别被强/弱引用扣住，Java 侧全置空
+    binding.btnRefStow.setOnClickListener {
+      val a = Any(); val b = Any()
+      tokenStrong = a; tokenWeak = b
+      nativeStowStrongAndWeak(a, b)
+      tokenStrong = null; tokenWeak = null
+      updateStatus("强引用扣 tokenA、弱引用挂 tokenB，Java 侧已全部置空——点验尸（先 gc 再查）")
+    }
+    binding.btnRefCheck.setOnClickListener {
+      Runtime.getRuntime().gc(); Runtime.getRuntime().gc() // E52 同款双重 gc
+      val verdict = nativeCheckStrongAndWeak()
+      updateStatus("验尸（gc×2 后）：$verdict")
     }
   }
 }
