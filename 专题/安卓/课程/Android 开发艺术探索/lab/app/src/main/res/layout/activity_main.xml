@@ -136,5 +136,10 @@
             android:layout_marginTop="8dp"
             android:text="第 14 章 · JNI 实验台（E58）" />
 
+        <!-- 底部占位：让最后一个按钮能滚离手势条区域（E58 实测 y=2493 的 tap 被系统吞成回主屏） -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="140dp" />
+
     </LinearLayout>
 </ScrollView>
