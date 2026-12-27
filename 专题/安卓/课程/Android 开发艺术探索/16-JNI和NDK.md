@@ -174,4 +174,78 @@ JNI 没有发明方言——JVM 规范里方法在 class 文件中**本来就存
 - **弱引用使用前必验尸**：`IsSameObject(weakRef, nullptr)` 为真就重建/放弃，绝不直接用——E52 的观察者语义在 JNI 完全同构。
 - **CheckJNI 是免费的质检员**：debug 构建自动开启，悬空引用当场 SIGABRT 而不是随机内存损坏——"早点死"是恩赐不是折磨。
 
-- **状态**：✅ E60 已实机验收（2026-12-26，四段证据 + 三发事故全裁）；下一小节：14.2 NDK 开发走读（交叉编译 / ABI / CMake / loadLibrary 全链）
+- **状态**：✅ E60 已实机验收（2026-12-26，四段证据 + 三发事故全裁）
+
+---
+
+## 14.2 交叉编译与 ABI（E61，2026-12-27，走读取证）
+
+### 痛点自答：Mac 产的 .so，凭什么手机认？
+
+E58~E60 我们一直在 Mac 上写 C、`gradlew installDebug` 一按，手机 App 就用上了 `libartexplore_native.so`。停一秒想一件怪事：这台 Mac 是 arm64 芯片，手机也是 arm64 芯片——**这真是"本机编译"吗？**
+
+不是。一份 .so 想在某个平台被加载器接受，编译器必须在产出它的那一刻就焊死**三重平台前提**：
+
+| 前提 | Mac（宿主机） | Android 手机（目标机） |
+| --- | --- | --- |
+| CPU 指令集 | arm64（Apple Silicon） | arm64-v8a（ARMv8-A） |
+| 可执行文件格式 | Mach-O | ELF（SYSV） |
+| C 运行库 | libSystem（Darwin） | bionic（Android 自带 libc） |
+
+任何一条错位，`dlopen` 连门都进不去。所以哪怕 CPU 同为 arm64，Mac 上编 .so 给手机用**依然是交叉编译**：编译器跑在 Mac，产物却是给另一个平台的。裁决一句话：**CPU 相同 ≠ ABI 相同**——ABI 是三层契约的总和（指令集 + 文件格式与调用约定 + C 运行库），差任何一层字节就认不出。
+
+NDK 的本职就是把这三层契约打包成工具链：会产出 ELF 的 clang 交叉编译器 + 每 ABI 一套 sysroot（里面装的是 **bionic** 的头文件与库，不是 Mac 的 libSystem）。
+
+### E61 实测：先押赌注，再翻证据（走读型，不出新 UI）
+
+**赌①：build 目录里不止一份 .so，而是"一份源码 × 多份方言"。**
+
+```bash
+$ find lab/app/build -name "libartexplore_native.so" | sort
+# arm64-v8a / armeabi-v7a / x86 / x86_64 四个 ABI
+# × cxx 编译 → merged_native_libs 合并 → stripped_native_libs 剥符号 三道工序
+```
+
+**命中且超额**：不是"几份"，是 **12 份**——4 个 ABI × 3 道工序。一份 `artexplore_native.cpp`，出 12 个副本。
+
+**赌②：Mac 磁盘上的产物必须是 ELF 而非 Mach-O，且 CPU 声明随 ABI 走。**
+
+```bash
+$ file .../stripped_native_libs/arm64-v8a/libartexplore_native.so
+# ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV),
+# dynamically linked, ... stripped
+$ file .../stripped_native_libs/x86_64/libartexplore_native.so
+# ELF 64-bit LSB shared object, x86-64, ... stripped
+```
+
+**双实锤**：Mac 上躺着的产物是 **ELF(SYSV)** 不是 Mach-O；同一次构建里 arm64 声明 `ARM aarch64`、x86_64 声明 `x86-64`——一个 clang，按 ABI 切方言。
+
+**顺手加验：strip 前后差多少？**
+
+```bash
+$ ls -l .../obj/arm64-v8a/libartexplore_native.so            # strip 前
+2,593,168  B   （带全部符号表，给调试器看的）
+$ ls -l .../stripped_native_libs/arm64-v8a/libartexplore_native.so   # strip 后
+  341,824  B   （−87%，只留运行必需）
+```
+
+**−87%**。符号表是给人看的不是给 CPU 执行的，release 进 APK 前必剥；线上崩溃还原符号要靠另行保存的 unstripped 符号文件。
+
+**赌③：装机时设备只挑一份 .so。** —— **未裁**（手机中途断线），这一赌还押在桌上，E62 开局先结它。
+
+**APK 终点对账**：`unzip -l app-debug.apk` 四份全在——`lib/arm64-v8a` 341,824 · `lib/armeabi-v7a` 205,920 · `lib/x86` 295,596 · `lib/x86_64` 334,296。Debug 包四 ABI 全带，那装机时装几份、装哪份？
+
+图前的引导：盯住左侧流水线的分叉点在哪一站、右侧三层契约的裁决框说了什么、底部四条证据分别钉死了什么。
+
+![交叉编译与ABI全景：左侧一份 artexplore_native.cpp 过 NDK clang 裂成四路 ABI 方言并经三道工序实测（strip 2,593,168→341,824 B），右侧 ABI 三层契约（指令集/格式与调用约定/bionic）与红色裁决框"CPU 相同 ≠ ABI 相同"，底部为 12 份副本、ELF 实拍、strip −87%、APK 四份全打包四条 E61 实测证据](img/16-交叉编译与ABI全景.svg)
+
+看图拆解：①分叉点在**编译器**——同一份源码过 NDK clang 才裂成四路方言，此后每一路各自走完 编译→合并→strip 三道工序；②右侧三层契约自上而下错一层即报废，这正是"arm64 Mac → arm64 手机仍是交叉编译"的完整含义；③底部证据条把四条实测数字钉进图里，赌①②当场结案、赌③留给设备侧。一句话收拢：**JNI 管名字对得上，ABI 管字节认得出，两层契约缺一不可。**
+
+### E61 要点清单
+
+- **交叉编译的判定标准是"宿主 ≠ 目标"，不是"CPU 不同"**：arm64 Mac → arm64 手机照样是交叉编译，因为文件格式与 C 运行库两层契约仍错位。
+- **debug 构建默认四 ABI 全打包**：APK 体积的重要来源；release 收窄用 `abiFilters "arm64-v8a"` 或改用 App Bundle 按 ABI 拆分下发。
+- **strip 是工序不是事故**：2,593,168 → 341,824 B（−87%）；线上崩溃符号还原需保留 unstripped 产物。
+- **设备侧收尾并入 E62**：装机时挑几份、`ro.product.cpu.abi` 报什么、loadLibrary 之后 .so 落在 `/proc/<pid>/maps` 哪一段——插上手机第一件事抓这三样。
+
+- **状态**：✅ E61 走读取证 Mac 侧闭环（2026-12-27，赌①②结案 + strip −87% + APK 四份对账；赌③设备侧并入 E62）；下一小节：CMake 走读 + loadLibrary 全链实机落地（E62）

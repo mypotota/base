@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 700" font-family="'PingFang SC','Noto Sans SC',sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a7a68"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="700" fill="#FBFAF7"/>
+
+  <!-- ═══ 左：编译流水线 ═══ -->
+  <text x="30" y="42" font-size="21" font-weight="bold" fill="#4a3f33">左 · 一份源码 → 四份方言（实测流水线）</text>
+  <rect x="28" y="56" width="640" height="520" rx="14" fill="#ffffff" stroke="#d8cfc0"/>
+
+  <!-- 站1 源码 -->
+  <rect x="48" y="76" width="200" height="52" rx="10" fill="#f3ead9"/>
+  <text x="148" y="98" font-size="15" font-weight="bold" fill="#7a5c2e" text-anchor="middle">artexplore_native.cpp</text>
+  <text x="148" y="118" font-size="12" fill="#8a7a68" text-anchor="middle">一份源码（E58~E60 全部证据）</text>
+
+  <line x1="248" y1="102" x2="290" y2="102" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 站2 交叉编译 -->
+  <rect x="292" y="76" width="356" height="52" rx="10" fill="#e9edf4"/>
+  <text x="470" y="98" font-size="15" font-weight="bold" fill="#46597a" text-anchor="middle">NDK clang 交叉工具链（Mac 上跑）</text>
+  <text x="470" y="118" font-size="12" fill="#7d8aa0" text-anchor="middle">target=Android · sysroot=bionic 头+库（非 Mac 自家 libc）</text>
+
+  <!-- 站3 四路输出 -->
+  <line x1="470" y1="128" x2="470" y2="150" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="482" y="146" font-size="12" fill="#8a7a68">按 ABI 分四路</text>
+
+  <rect x="48" y="154" width="296" height="46" rx="10" fill="#e8f0e4"/>
+  <text x="196" y="176" font-size="14" font-weight="bold" fill="#3e6b47" text-anchor="middle">arm64-v8a（真机主流）</text>
+  <text x="196" y="193" font-size="11" fill="#7a9280" text-anchor="middle">file：ELF 64-bit · ARM aarch64 (SYSV)</text>
+
+  <rect x="356" y="154" width="292" height="46" rx="10" fill="#e8f0e4"/>
+  <text x="502" y="176" font-size="14" font-weight="bold" fill="#3e6b47" text-anchor="middle">x86_64（模拟器）</text>
+  <text x="502" y="193" font-size="11" fill="#7a9280" text-anchor="middle">file：ELF 64-bit · x86-64 (SYSV)</text>
+
+  <rect x="48" y="206" width="296" height="42" rx="10" fill="#efe9dd"/>
+  <text x="196" y="228" font-size="13" fill="#4a3f33" text-anchor="middle">armeabi-v7a（32 位老机）</text>
+  <text x="196" y="242" font-size="11" fill="#8a7a68" text-anchor="middle">APK 内 205,920 B</text>
+
+  <rect x="356" y="206" width="292" height="42" rx="10" fill="#efe9dd"/>
+  <text x="502" y="228" font-size="13" fill="#4a3f33" text-anchor="middle">x86（32 位模拟器·淘汰中）</text>
+  <text x="502" y="242" font-size="11" fill="#8a7a68" text-anchor="middle">APK 内 295,596 B</text>
+
+  <!-- 三道工序 -->
+  <line x1="470" y1="252" x2="470" y2="280" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="48" y="284" width="200" height="50" rx="10" fill="#fdeceb"/>
+  <text x="148" y="306" font-size="13" font-weight="bold" fill="#c0392b" text-anchor="middle">① cxx/obj 编译</text>
+  <text x="148" y="324" font-size="11" fill="#c0392b" text-anchor="middle">arm64 版 2,593,168 B</text>
+
+  <line x1="252" y1="309" x2="290" y2="309" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="292" y="284" width="176" height="50" rx="10" fill="#fdf6ec"/>
+  <text x="380" y="306" font-size="13" font-weight="bold" fill="#7a5c2e" text-anchor="middle">② merged 合并</text>
+  <text x="380" y="324" font-size="11" fill="#8a7a68" text-anchor="middle">装进 APK 前归拢</text>
+
+  <line x1="472" y1="309" x2="510" y2="309" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="512" y="284" width="136" height="50" rx="10" fill="#e8f0e4"/>
+  <text x="580" y="306" font-size="13" font-weight="bold" fill="#3e6b47" text-anchor="middle">③ strip 剥符号</text>
+  <text x="580" y="324" font-size="11" fill="#3e6b47" text-anchor="middle">→ 341,824 B</text>
+
+  <!-- strip 收益 -->
+  <rect x="48" y="348" width="600" height="44" rx="10" fill="#f5efe3"/>
+  <text x="348" y="376" font-size="14" font-weight="bold" fill="#7a5c2e" text-anchor="middle">strip 砍掉 87%（2.5MB→334KB）：debug 符号才是体积大头</text>
+
+  <!-- APK 打包 -->
+  <line x1="348" y1="392" x2="348" y2="414" stroke="#8a7a68" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="48" y="418" width="600" height="88" rx="10" fill="#fdeceb" stroke="#e4a49e"/>
+  <text x="348" y="444" font-size="15" font-weight="bold" fill="#c0392b" text-anchor="middle">APK 打包：四份方言全带走（unzip -l 实拍）</text>
+  <text x="348" y="468" font-size="13" fill="#4a3f33" text-anchor="middle">lib/arm64-v8a 341,824 · armeabi-v7a 205,920 · x86 295,596 · x86_64 334,296</text>
+  <text x="348" y="490" font-size="12" fill="#8a7a68" text-anchor="middle">装机时按手机 ro.product.cpu.abi 现场挑一份（E62 实机验证）</text>
+
+  <rect x="48" y="518" width="600" height="40" rx="10" fill="#f5efe3"/>
+  <text x="348" y="543" font-size="13" fill="#4a3f33" text-anchor="middle">build 目录实测 12 份副本 = 4 ABI × 3 道工序</text>
+
+  <!-- ═══ 右：ABI 三层契约 ═══ -->
+  <text x="700" y="42" font-size="21" font-weight="bold" fill="#4a3f33">右 · ABI = 三层契约（不是 CPU 型号）</text>
+  <rect x="698" y="56" width="454" height="270" rx="14" fill="#ffffff" stroke="#d8cfc0"/>
+
+  <rect x="718" y="76" width="414" height="62" rx="10" fill="#f3ead9"/>
+  <text x="925" y="100" font-size="15" font-weight="bold" fill="#7a5c2e" text-anchor="middle">层1 · CPU 指令集</text>
+  <text x="925" y="122" font-size="12" fill="#8a7a68" text-anchor="middle">arm64-v8a / armeabi-v7a / x86_64 各说各的方言</text>
+
+  <rect x="718" y="146" width="414" height="62" rx="10" fill="#e9edf4"/>
+  <text x="925" y="170" font-size="15" font-weight="bold" fill="#46597a" text-anchor="middle">层2 · 格式与调用约定</text>
+  <text x="925" y="192" font-size="12" fill="#7d8aa0" text-anchor="middle">ELF(SYSV) 不是 Mach-O · 参数怎么进寄存器有规矩</text>
+
+  <rect x="718" y="216" width="414" height="62" rx="10" fill="#e8f0e4"/>
+  <text x="925" y="240" font-size="15" font-weight="bold" fill="#3e6b47" text-anchor="middle">层3 · C 运行库 bionic</text>
+ <text x="925" y="262" font-size="12" fill="#7a9280" text-anchor="middle">编译期 include 的头 / 链接的 libc 都是安卓户口</text>
+
+  <rect x="718" y="288" width="414" height="24" rx="8" fill="none"/>
+
+  <!-- 裁决框 -->
+  <rect x="698" y="338" width="454" height="112" rx="14" fill="#fdeceb" stroke="#e4a49e"/>
+  <text x="925" y="366" font-size="16" font-weight="bold" fill="#c0392b" text-anchor="middle">裁决：CPU 相同 ≠ ABI 相同</text>
+  <text x="925" y="394" font-size="14" fill="#4a3f33" text-anchor="middle">Mac arm64 → arm64-v8a 手机：</text>
+  <text x="925" y="416" font-size="14" fill="#c0392b" text-anchor="middle">指令集撞满怀，但 Mach-O↔ELF、libSystem↔bionic</text>
+  <text x="925" y="438" font-size="13" fill="#8a7a68" text-anchor="middle">两套 OS 世界——照样必须交叉编译</text>
+
+  <!-- 证据行 -->
+  <rect x="698" y="462" width="454" height="114" rx="14" fill="#f5efe3" stroke="#d8cfc0"/>
+  <text x="925" y="490" font-size="15" font-weight="bold" fill="#7a5c2e" text-anchor="middle">E61 实测（2026-12-27 · Mac 侧闭环）</text>
+  <text x="925" y="518" font-size="13" fill="#4a3f33" text-anchor="middle">12 份副本 · file 报 ELF( SYSV)/aarch64/x86-64</text>
+  <text x="925" y="542" font-size="13" fill="#4a3f33" text-anchor="middle">strip 2,593,168→341,824 B（-87%）</text>
+  <text x="925" y="566" font-size="13" fill="#4a3f33" text-anchor="middle">APK 四 ABI 全打包（341,824/205,920/295,596/334,296）</text>
+
+  <!-- 底部收拢 -->
+  <rect x="28" y="596" width="1124" height="76" rx="14" fill="#f5efe3" stroke="#d8cfc0"/>
+  <text x="590" y="628" font-size="16" font-weight="bold" fill="#7a5c2e" text-anchor="middle">一句话收拢：NDK 的本职就是交叉编译——源码只写一遍，方言按 ABI 出四份；</text>
+  <text x="590" y="654" font-size="16" font-weight="bold" fill="#7a5c2e" text-anchor="middle">JNI 管"名字对得上"，ABI 管"字节认得出"，两层契约缺一不可</text>
+</svg>
