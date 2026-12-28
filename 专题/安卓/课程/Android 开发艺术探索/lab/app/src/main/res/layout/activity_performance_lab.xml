@@ -14,7 +14,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="E15 · 性能优化实验台（书 15 章）"
+            android:text="性能优化实验台（书 15 章 · E64~E65）"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -53,6 +53,65 @@
             android:layout_height="wrap_content"
             android:inflatedId="@+id/stub_inflated"
             android:layout="@layout/c15_stub_content" />
+
+        <!-- E65：过度绘制 A/B 对照窗（需开发者选项"调试 GPU 过度绘制"染色观察） -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="过度绘制 A/B 对照（下面颜色一样，工时不一样）"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="A：叠 4 层全画"
+                    android:textSize="12sp" />
+
+                <com.zhao.artexplore.c15.OverdrawDemoView
+                    android:id="@+id/overdraw_a"
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="B：只画 1 层"
+                    android:textSize="12sp" />
+
+                <com.zhao.artexplore.c15.OverdrawDemoView
+                    android:id="@+id/overdraw_b"
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_overdraw"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="③ 过度绘制整改：窗口背景清零 + A 只画可见层" />
 
         <Space
             android:layout_width="match_parent"

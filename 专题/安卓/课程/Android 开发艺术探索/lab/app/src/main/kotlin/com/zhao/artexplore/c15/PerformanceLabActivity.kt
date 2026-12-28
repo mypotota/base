@@ -17,6 +17,8 @@ import com.zhao.artexplore.databinding.ActivityPerformanceLabBinding
  * ② ViewStub 按需加载：加载前后视图树节点数对比——stub 是 GONE 的
  *    1 节点占位（不绘制但占坑），inflate() 后 1 坑换 4 节点子树，
  *    且只能调一次（第二次点击亲测抛 IllegalStateException）。
+ * ③ 过度绘制：A/B 双窗对照（叠 4 层 vs 只画 1 层，画面相同工时不同），
+ *    配合开发者选项"调试 GPU 过度绘制"染色 + 整改按钮（窗口背景清零）。
  *
  * 取证：logcat tag=PerfLab + 界面状态栏同步回显（截图用）。
  */
@@ -35,6 +37,22 @@ class PerformanceLabActivity : LifecycleLogActivity() {
 
     binding.btnNestFlat.setOnClickListener { benchNestVsFlat() }
     binding.btnViewstub.setOnClickListener { loadViewStub() }
+    binding.btnOverdraw.setOnClickListener { rectifyOverdraw() }
+
+    // E65 对照窗初始态：B 窗只画 1 层（可见层），A 窗默认叠 4 层（现场）
+    binding.overdrawB.layers = 1
+    Log.i(TAG, "过绘现场就绪：窗口背景 1 次 + A 满 4 次 + B 1 次 = 每帧 6 次满幅填充")
+  }
+
+  /** ③ 过度绘制整改：同一画面，把满幅填充从 6 次压到 2 次（配合过绘染色截图对照） */
+  private fun rectifyOverdraw() {
+    // 罪犯一：窗口背景——整屏糊一层，几乎永远被界面盖住，纯白工
+    window.setBackgroundDrawable(null)
+    // 罪犯二：叠 4 层只画 1 层——用户看得见的只有最上层（黄色）
+    binding.overdrawA.layers = 1
+    val text = "③ 整改完成：窗口背景 1→0 次，A 叠 4 层→只画可见 1 层\n每帧满幅填充 6 次 → 2 次（画面不变，填充税 −67%）\n过绘染色对照：A 窗深红应退成蓝（1×）"
+    binding.tvStatus.text = text
+    Log.i(TAG, text.replace("\n", " "))
   }
 
   /** ① 嵌套 vs 扁平：三样本（只差深度 / 只差节点数），inflate 与 measure 分账计时 */
