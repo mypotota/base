@@ -375,4 +375,41 @@ ndk { abiFilters += listOf("arm64-v8a") }
 - **loadLibrary 五级跳**：System → Runtime（补名+namespace）→ nativeloader（clns-9）→ linker（zip 直读 mmap）→ JNI_OnLoad/RegisterNatives。
 - **E58 的日志能力有出处**：`target_link_libraries(… log)`——NDK 的 log 库不是免费自带的。
 
-- **状态**：✅ E63 已实机验收（2026-12-28，三赌三中 + zip 空洞追凶 + 五级跳源码对账 + SVG 过检；**书 14.2 至此全部收官**）；下一步：第 14 章收官盘点（费曼检验 + 全章生产避坑清单）
+- **状态**：✅ E63 已实机验收（2026-12-28，三赌三中 + zip 空洞追凶 + 五级跳源码对账 + SVG 过检；**书 14.2 至此全部收官**）
+
+---
+
+## 第 14 章收官盘点（2026-12-28）
+
+### 费曼检验：从 `external fun` 到 C 函数跑起来的六道关卡
+
+| 关卡 | 谁在把守 | 把守什么 | 踩雷实拍 |
+| --- | --- | --- | --- |
+| ① 交叉编译（Mac） | NDK clang + bionic sysroot | 字节契约：按 ABI 出 ELF 方言（E61） | 格式错位 → dlopen 连门都进不去 |
+| ② 打包 | AGP 三道工序 | 名字契约焊死在符号表；.so Stored = mmap 门票（E61/E62） | 线上还原符号要另存 unstripped |
+| ③ 装机 | PackageInstaller | 什么都不搬：base.apk 原样落盘（E62） | 老教材"提取"剧情已蒸发 |
+| ④ 加载 | loadLibrary 五级跳 → linker | namespace 边界 + mmap APK 本体按页读（E62/E63） | /proc/maps 挡路 → nativeloader 日志 |
+| ⑤ 首次调用 | ART 查号台 dlsym | 名字契约：静态公式 / 动态挂号（E58） | 查不到 = ULE，首次调用才炸 |
+| ⑥ 运行时纪律 | 你自己的 C 代码 | 类型映射（E59）、引用寿命（E60）、异常清除（E59 ⑤c） | 悬空 = SIGABRT；pending 逃逸 = 炸进程 |
+
+一句话：**名字契约管"找得到"，字节契约管"读得懂"，运行时纪律管"用不死"**。
+
+### 全章生产避坑清单（收拢 E58~E63）
+
+1. **注册**：静态公式用 Kotlin 方法名；动态注册错在 JNI_OnLoad = 加载期即炸（表象=退回上一 App）；FindClass 类名别写短。
+2. **类型**：jboolean 只取低 8 位（256→false）；jstring 是句柄，GetStringUTFChars/Release 必配对；签名拿 `javap -s` 对账。
+3. **异常**：native 帧返回前 ExceptionCheck，失败路径先 ExceptionClear（E59 三连 FATAL 元凶）。
+4. **引用**：LocalRef 不出帧；GlobalRef 用完必 Delete；弱引用验尸 IsSameObject(w, null)。
+5. **构建**：release 用 abiFilters/App Bundle 收窄；**量体积先 clean**（增量 APK 藏 22% zipflinger 空气）；保留 unstripped 符号备还原。
+6. **取证**：`logcat -b crash` = 验尸法庭；非 root 机 /proc/maps 被 SELinux 挡，nativeloader 日志（自带 `!` 路径）是现代替代。
+
+### 跨章串联（"两端契约"主线第 N 次登场）
+
+Bundle key 配对、Parcelable 字段顺序、Provider Uri 门牌、E47 隐式广播静默死信 → 本章符号公式与 ABI 三层契约——**同一件事换了六件外衣：两端各默写同一份形状标准，中间无人校对，错了全靠实测抓**。这正是本课程坚持"先赌后跑"的方法论根据。
+
+### 本章资产
+
+- 实验台：`c14/JniLabActivity`（13 按钮）+ `cpp/artexplore_native.cpp`（静态/动态注册、C 调 Java、类型映射、引用三寿命）+ CMakeLists
+- SVG ×6：《两种注册契约》《类型映射与描述符》《JNI引用类型三种寿命》《交叉编译与ABI全景》《装机两世界提取与直读》《NDK指挥权与loadLibrary全链》
+- 实拍图：e58 系 ×5、e59 系 ×5、e60 系 ×3、e62a
+- 状态：**✅ 第 14 章全章收官（2026-12-28，E58~E63 全实机验收）**；下一课：第 17 课（书 15 章）

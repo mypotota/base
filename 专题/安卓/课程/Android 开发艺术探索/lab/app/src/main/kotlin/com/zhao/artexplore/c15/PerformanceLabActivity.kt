@@ -1,0 +1,100 @@
+package com.zhao.artexplore.c15
+
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewStub
+import com.zhao.artexplore.R
+import com.zhao.artexplore.c1.LifecycleLogActivity
+import com.zhao.artexplore.databinding.ActivityPerformanceLabBinding
+
+/**
+ * E64：性能优化实验台（书 15.1 布局优化）
+ *
+ * ① 嵌套 vs 扁平：同一批 10 个 TextView，深嵌套 10 层 vs 平铺 1 层，
+ *    各 inflate+measure 100 次（先预热 10 次，把 JIT/资源缓存归零）。
+ * ② ViewStub 按需加载：加载前后视图树节点数对比——stub 本身 0 节点，
+ *    inflate() 后被内容布局整树替换，且只能调一次。
+ *
+ * 取证：logcat tag=PerfLab + 界面状态栏同步回显（截图用）。
+ */
+class PerformanceLabActivity : LifecycleLogActivity() {
+
+  override val sceneName: String = "c15 性能优化实验台"
+
+  private lateinit var binding: ActivityPerformanceLabBinding
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    binding = ActivityPerformanceLabBinding.inflate(layoutInflater)
+    setContentView(binding.root)
+
+    Log.i(TAG, "实验台就绪 thread=${Thread.currentThread().name}")
+
+    binding.btnNestFlat.setOnClickListener { benchNestVsFlat() }
+    binding.btnViewstub.setOnClickListener { loadViewStub() }
+  }
+
+  /** ① 嵌套 vs 扁平：各 inflate+measure 100 次，预热 10 次后计时 */
+  private fun benchNestVsFlat() {
+    val dm = resources.displayMetrics
+    val wSpec = View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.AT_MOST)
+    val inflater = layoutInflater
+    val samples = listOf(
+      "深嵌套(10层)" to R.layout.c15_deep_nest,
+      "扁平(1层)" to R.layout.c15_flat,
+    )
+    val lines = mutableListOf("① inflate+measure 各 100 次（预热 10 次后）：")
+    for ((name, resId) in samples) {
+      repeat(10) { inflater.inflate(resId, null).measure(wSpec, hSpec) } // 预热
+      val runs = 100
+      var totalNs = 0L
+      repeat(runs) {
+        val t0 = System.nanoTime()
+        val v = inflater.inflate(resId, null)
+        v.measure(wSpec, hSpec)
+        totalNs += System.nanoTime() - t0
+      }
+      val avgUs = totalNs / runs / 1000
+      val line = "$name: 平均 $avgUs μs/次"
+      lines.add(line)
+      Log.i(TAG, line)
+    }
+    binding.tvStatus.text = lines.joinToString("\n")
+  }
+
+  /** ② ViewStub 按需加载：加载前 stub 不在树上；inflate 后整树替换且只能一次 */
+  private fun loadViewStub() {
+    val before = countNodes(binding.labRoot)
+    val stub: ViewStub = binding.stubHeavy
+    val inflated: View = try {
+      stub.inflate()
+    } catch (e: IllegalStateException) {
+      val msg = "② ViewStub.inflate 只能调一次——第二次直接抛 IllegalStateException（按需 + 一次性）"
+      binding.tvStatus.text = msg
+      Log.w(TAG, msg)
+      return
+    }
+    val after = countNodes(binding.labRoot)
+    val text = "② 加载前 $before 节点 → stub.inflate()\n" +
+      "替换为 ${inflated.javaClass.simpleName}，子树 ${countNodes(inflated)} 节点\n" +
+      "加载后 $after 节点（Δ${after - before}；stub 自身从未计入）"
+    binding.tvStatus.text = text
+    binding.btnViewstub.isEnabled = false
+    Log.i(TAG, text.replace("\n", " "))
+  }
+
+  /** 递归数整棵视图树的节点数（含根） */
+  private fun countNodes(view: View): Int {
+    if (view !is ViewGroup) return 1
+    var n = 1
+    for (i in 0 until view.childCount) n += countNodes(view.getChildAt(i))
+    return n
+  }
+
+  private companion object {
+    const val TAG = "PerfLab"
+  }
+}

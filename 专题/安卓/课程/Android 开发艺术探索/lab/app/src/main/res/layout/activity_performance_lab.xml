@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E64：性能优化实验台（书 15 章）——实时状态回显便于截图取证 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/lab_root"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="E15 · 性能优化实验台（书 15 章）"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#F4F1EA"
+            android:fontFamily="monospace"
+            android:gravity="top"
+            android:lines="7"
+            android:padding="8dp"
+            android:text="点按钮跑实验，结果同时打 logcat tag=PerfLab"
+            android:textIsSelectable="true"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_nest_flat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="① 嵌套 vs 扁平：inflate+measure 各 100 次" />
+
+        <Button
+            android:id="@+id/btn_viewstub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="② ViewStub 按需加载：先记节点数，再点加载" />
+
+        <!-- ViewStub：初始不占节点、不实例化；inflate 后被内容替换（只能调一次） -->
+        <ViewStub
+            android:id="@+id/stub_heavy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inflatedId="@+id/stub_inflated"
+            android:layout="@layout/c15_stub_content" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="140dp" />
+
+    </LinearLayout>
+</ScrollView>
