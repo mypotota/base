@@ -14,8 +14,9 @@ import com.zhao.artexplore.databinding.ActivityPerformanceLabBinding
  *
  * ① 嵌套 vs 扁平：同一批 10 个 TextView，深嵌套 10 层 vs 平铺 1 层，
  *    各 inflate+measure 100 次（先预热 10 次，把 JIT/资源缓存归零）。
- * ② ViewStub 按需加载：加载前后视图树节点数对比——stub 本身 0 节点，
- *    inflate() 后被内容布局整树替换，且只能调一次。
+ * ② ViewStub 按需加载：加载前后视图树节点数对比——stub 是 GONE 的
+ *    1 节点占位（不绘制但占坑），inflate() 后 1 坑换 4 节点子树，
+ *    且只能调一次（第二次点击亲测抛 IllegalStateException）。
  *
  * 取证：logcat tag=PerfLab + 界面状态栏同步回显（截图用）。
  */
@@ -88,9 +89,10 @@ class PerformanceLabActivity : LifecycleLogActivity() {
     val after = countNodes(binding.labRoot)
     val text = "② 加载前 $before 节点 → stub.inflate()\n" +
       "替换为 ${inflated.javaClass.simpleName}，子树 ${countNodes(inflated)} 节点\n" +
-      "加载后 $after 节点（Δ${after - before}；stub 自身从未计入）"
+      "加载后 $after 节点（Δ${after - before} = +${countNodes(inflated)} 子树 − 1 个 stub 坑位）"
     binding.tvStatus.text = text
-    binding.btnViewstub.isEnabled = false
+    // 不禁用按钮：留着第二次点击走进 catch，亲眼看"只能调一次"的 IllegalStateException
+    Log.i(TAG, text.replace("\n", " "))
     Log.i(TAG, text.replace("\n", " "))
   }
 

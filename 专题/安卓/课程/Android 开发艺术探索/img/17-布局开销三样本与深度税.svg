@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1050" viewBox="0 0 1500 1050" font-family="PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect width="1500" height="1050" fill="#FBFAF7"/>
+  <text x="750" y="46" text-anchor="middle" font-size="30" font-weight="700" fill="#3A3733">E64 · 布局开销三样本实测：节点税是主犯，深度税只是从犯（15:05 热跑稳态）</text>
+
+  <!-- ================= Row 1: three trees ================= -->
+  <!-- Card 1: deep -->
+  <g>
+    <rect x="30" y="80" width="460" height="330" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <rect x="30" y="80" width="460" height="44" rx="14" fill="#E8836B" opacity="0.15"/>
+    <text x="260" y="109" text-anchor="middle" font-size="20" font-weight="700" fill="#B04A33">深嵌套 10 层 · 20 节点 · 深度 11</text>
+    <!-- chain of 10 LinearLayouts, each wrapping one TextView -->
+    <g font-size="13" fill="#5A4438">
+      <rect x="60" y="140" width="240" height="24" rx="6" fill="#E8836B" opacity="0.85"/>
+      <text x="70" y="157" font-size="13" fill="#FFFFFF">LinearLayout L1</text>
+      <rect x="310" y="140" width="90" height="24" rx="6" fill="#F2C9AE"/>
+      <text x="318" y="157">TextView ×10</text>
+      <rect x="60" y="172" width="240" height="24" rx="6" fill="#E8836B" opacity="0.75"/>
+      <text x="70" y="189" font-size="13" fill="#FFFFFF">LinearLayout L2</text>
+      <text x="368" y="188" font-size="12" fill="#B04A33">每层 1 壳 + 1 叶</text>
+      <rect x="60" y="204" width="240" height="24" rx="6" fill="#E8836B" opacity="0.65"/>
+      <text x="70" y="221" font-size="13" fill="#FFFFFF">LinearLayout L3</text>
+      <rect x="60" y="236" width="240" height="24" rx="6" fill="#E8836B" opacity="0.55"/>
+      <text x="70" y="253" font-size="13" fill="#FFFFFF">…… 逐层嵌套 ……</text>
+      <rect x="60" y="268" width="240" height="24" rx="6" fill="#E8836B" opacity="0.45"/>
+      <text x="70" y="285" font-size="13" fill="#FFFFFF">LinearLayout L10</text>
+      <path d="M180 164 L180 172 M180 196 L180 204 M180 228 L180 236 M180 260 L180 268" stroke="#B04A33" stroke-width="2"/>
+    </g>
+    <text x="60" y="322" font-size="15" fill="#3A3733">inflate <tspan font-weight="700" fill="#B04A33">1372μs</tspan> + measure <tspan font-weight="700" fill="#4A6FA5">264μs</tspan> = <tspan font-weight="700">1636μs</tspan></text>
+    <text x="60" y="348" font-size="14" fill="#8A8578">inflate 单节点 68.6μs · measure 递归爬 11 层楼梯</text>
+    <text x="60" y="392" font-size="15" font-weight="700" fill="#C9503E">三样本里最慢（1.42× 扁平）</text>
+  </g>
+
+  <!-- Card 2: shallow -->
+  <g>
+    <rect x="520" y="80" width="460" height="330" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <rect x="520" y="80" width="460" height="44" rx="14" fill="#5BA8A0" opacity="0.18"/>
+    <text x="750" y="109" text-anchor="middle" font-size="20" font-weight="700" fill="#2F6E69">浅嵌套 2 层 · 19 节点 · 深度 3</text>
+    <rect x="640" y="140" width="220" height="26" rx="6" fill="#5BA8A0" opacity="0.85"/>
+    <text x="652" y="158" font-size="13" fill="#FFFFFF">根 LinearLayout</text>
+    <!-- 9 child groups -->
+    <g font-size="12" fill="#2F6E69">
+      <rect x="550" y="190" width="100" height="22" rx="6" fill="#A8D3CF"/><text x="558" y="206">子LL 1+叶</text>
+      <rect x="660" y="190" width="100" height="22" rx="6" fill="#A8D3CF"/><text x="668" y="206">子LL 2+叶</text>
+      <rect x="770" y="190" width="100" height="22" rx="6" fill="#A8D3CF"/><text x="778" y="206">子LL 3+叶</text>
+      <rect x="880" y="190" width="90" height="22" rx="6" fill="#A8D3CF"/><text x="888" y="206">子LL…+叶</text>
+      <rect x="550" y="220" width="100" height="22" rx="6" fill="#A8D3CF"/><text x="558" y="236">子LL 4+叶</text>
+      <rect x="660" y="220" width="100" height="22" rx="6" fill="#A8D3CF"/><text x="668" y="236">子LL 5+叶</text>
+      <rect x="770" y="220" width="100" height="22" rx="6" fill="#A8D3CF"/><text x="778" y="236">子LL 6+叶</text>
+      <rect x="880" y="220" width="90" height="22" rx="6" fill="#A8D3CF"/><text x="888" y="236">×9 共 18 节</text>
+      <path d="M680 166 L680 176 M680 176 L600 190 M680 176 L710 190 M680 176 L820 190 M680 176 L925 190 M680 176 L600 220 M680 176 L710 220 M680 176 L820 220" stroke="#2F6E69" stroke-width="1.5" fill="none"/>
+    </g>
+    <text x="550" y="322" font-size="15" fill="#3A3733">inflate <tspan font-weight="700" fill="#2F6E69">1218μs</tspan> + measure <tspan font-weight="700" fill="#4A6FA5">202μs</tspan> = <tspan font-weight="700">1420μs</tspan></text>
+    <text x="550" y="348" font-size="14" fill="#8A8578">节点数 19 ≈ 深嵌套的 20，深度却只有 3</text>
+    <text x="550" y="392" font-size="15" font-weight="700" fill="#2F6E69">深度隔离样本：唯一变量是"层数"</text>
+  </g>
+
+  <!-- Card 3: flat -->
+  <g>
+    <rect x="1010" y="80" width="460" height="330" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <rect x="1010" y="80" width="460" height="44" rx="14" fill="#7CB46B" opacity="0.18"/>
+    <text x="1240" y="109" text-anchor="middle" font-size="20" font-weight="700" fill="#4A7A3A">扁平 1 层 · 11 节点 · 深度 2</text>
+    <rect x="1120" y="140" width="220" height="26" rx="6" fill="#7CB46B" opacity="0.85"/>
+    <text x="1132" y="158" font-size="13" fill="#FFFFFF">根 LinearLayout</text>
+    <g font-size="12" fill="#4A7A3A">
+      <rect x="1040" y="192" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1050" y="208">TextView</text>
+      <rect x="1140" y="192" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1150" y="208">TextView</text>
+      <rect x="1240" y="192" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1250" y="208">TextView</text>
+      <rect x="1340" y="192" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1350" y="208">TextView</text>
+      <rect x="1040" y="222" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1050" y="238">TextView</text>
+      <rect x="1140" y="222" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1150" y="238">TextView</text>
+      <rect x="1240" y="222" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1250" y="238">TextView</text>
+      <rect x="1340" y="222" width="88" height="22" rx="6" fill="#C4DFB6"/><text x="1350" y="238">×10 共 10 叶</text>
+      <path d="M1180 166 L1180 176 M1180 176 L1084 192 M1180 176 L1184 192 M1180 176 L1284 192 M1180 176 L1384 192 M1180 176 L1084 222 M1180 176 L1184 222 M1180 176 L1284 222 M1180 176 L1384 222" stroke="#4A7A3A" stroke-width="1.5" fill="none"/>
+    </g>
+    <text x="1040" y="322" font-size="15" fill="#3A3733">inflate <tspan font-weight="700" fill="#4A7A3A">948μs</tspan> + measure <tspan font-weight="700" fill="#4A6FA5">207μs</tspan> = <tspan font-weight="700">1155μs</tspan></text>
+    <text x="1040" y="348" font-size="14" fill="#8A8578">inflate 单节点 86.2μs（最贵）但节点最少</text>
+    <text x="1040" y="392" font-size="15" font-weight="700" fill="#4A7A3A">三样本里最快 = 冠军基准线</text>
+  </g>
+
+  <!-- ================= Row 2 left: stacked bar 分账 ================= -->
+  <g>
+    <rect x="30" y="430" width="660" height="290" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <text x="60" y="466" font-size="20" font-weight="700" fill="#3A3733">② 分账：inflate（节点税）+ measure（深度税）各占多少？</text>
+    <g font-size="13" fill="#3A3733">
+      <text x="60" y="506">深嵌套 20节点　inflate <tspan font-weight="700" fill="#B04A33">1372μs（84%）</tspan> + measure <tspan font-weight="700" fill="#4A6FA5">264μs</tspan> = <tspan font-weight="700">1636μs</tspan></text>
+      <rect x="60" y="514" width="343" height="24" fill="#E8A87C"/>
+      <rect x="403" y="514" width="66" height="24" fill="#8FB8DE"/>
+
+      <text x="60" y="572">浅嵌套 19节点　inflate <tspan font-weight="700" fill="#B04A33">1218μs（86%）</tspan> + measure <tspan font-weight="700" fill="#4A6FA5">202μs</tspan> = <tspan font-weight="700">1420μs</tspan></text>
+      <rect x="60" y="580" width="305" height="24" fill="#E8A87C"/>
+      <rect x="365" y="580" width="51" height="24" fill="#8FB8DE"/>
+
+      <text x="60" y="638">扁平　 11节点　inflate <tspan font-weight="700" fill="#B04A33">948μs（82%）</tspan> + measure <tspan font-weight="700" fill="#4A6FA5">207μs</tspan> = <tspan font-weight="700">1155μs</tspan></text>
+      <rect x="60" y="646" width="237" height="24" fill="#E8A87C"/>
+      <rect x="297" y="646" width="52" height="24" fill="#8FB8DE"/>
+    </g>
+    <rect x="60" y="684" width="600" height="2" fill="#E4DFD3"/>
+    <text x="60" y="708" font-size="14" fill="#8A8578">比例尺 0.25px/μs · 橙=inflate（逐节点建对象+解析属性）　蓝=measure（递归量尺寸）</text>
+  </g>
+
+  <!-- ================= Row 2 right: depth isolation ================= -->
+  <g>
+    <rect x="720" y="430" width="750" height="290" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <text x="750" y="466" font-size="20" font-weight="700" fill="#3A3733">③ 深度税隔离实验：节点几乎相同，只差"层数"</text>
+    <g font-size="15" fill="#3A3733">
+      <rect x="750" y="486" width="330" height="30" fill="#F0EDE4"/>
+      <rect x="1080" y="486" width="180" height="30" fill="#E8836B" opacity="0.25"/>
+      <rect x="1260" y="486" width="180" height="30" fill="#5BA8A0" opacity="0.25"/>
+      <text x="765" y="507" font-weight="700">对比项</text>
+      <text x="1130" y="507" font-weight="700" fill="#B04A33">深嵌套 20节点</text>
+      <text x="1310" y="507" font-weight="700" fill="#2F6E69">浅嵌套 19节点</text>
+
+      <text x="765" y="545">深度</text><text x="1140" y="545">11</text><text x="1330" y="545">3</text>
+      <text x="765" y="583">inflate 段</text><text x="1120" y="583">1372μs</text><text x="1320" y="583">1218μs</text>
+      <text x="765" y="621">measure 段</text><text x="1120" y="621">264μs</text><text x="1320" y="621">202μs</text>
+      <text x="765" y="659">总账</text><text x="1120" y="659">1636μs</text><text x="1320" y="659">1420μs</text>
+    </g>
+    <g font-size="14" font-weight="700" fill="#C9503E">
+      <text x="1440" y="583" text-anchor="end">+13%</text>
+      <text x="1440" y="621" text-anchor="end">+31%</text>
+      <text x="1440" y="659" text-anchor="end">+15%</text>
+    </g>
+    <rect x="750" y="680" width="690" height="30" rx="8" fill="#FDF1EC"/>
+    <text x="765" y="700" font-size="14" fill="#C9503E" font-weight="700">裁决：深度税真实存在，但集中在 measure 段（+31%）；总账只 +15%，远小于节点税的 84%</text>
+  </g>
+
+  <!-- ================= Row 3 left: ViewStub 节点账 ================= -->
+  <g>
+    <rect x="30" y="740" width="720" height="280" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <text x="60" y="776" font-size="20" font-weight="700" fill="#3A3733">④ ViewStub 节点账：1 个 GONE 坑位，用时 1 坑换 4 节点</text>
+    <g font-size="13">
+      <rect x="60" y="800" width="270" height="34" rx="8" fill="#F0EDE4"/>
+      <text x="72" y="822" fill="#3A3733">加载前整树 = <tspan font-weight="700">7 节点</tspan>（stub 占 1 坑，GONE 不绘制）</text>
+      <rect x="60" y="842" width="270" height="56" rx="8" fill="#F7F4EC" stroke="#E4DFD3"/>
+      <text x="72" y="864" fill="#8A8578">lab_root 6 节点</text>
+      <rect x="72" y="872" width="246" height="18" rx="4" fill="#9B7EC8" opacity="0.35"/>
+      <text x="80" y="885" fill="#5E4A80">ViewStub ←白占 1 坑位，0 绘制开销</text>
+      <path d="M345 870 L400 870" stroke="#9B7EC8" stroke-width="3" marker-end="url(#arr)"/>
+      <text x="372" y="858" text-anchor="middle" font-size="13" fill="#5E4A80" font-weight="700">inflate()</text>
+      <rect x="405" y="800" width="315" height="34" rx="8" fill="#E4F0E0"/>
+      <text x="417" y="822" fill="#3A6B33">加载后整树 = <tspan font-weight="700">10 节点</tspan>（Δ3 = +4 子树 − 1 坑位）</text>
+      <rect x="405" y="842" width="315" height="56" rx="8" fill="#F7F4EC" stroke="#E4DFD3"/>
+      <text x="417" y="864" fill="#8A8578">原 6 节点 + 内容子树 4 节点</text>
+      <rect x="417" y="872" width="291" height="18" rx="4" fill="#7CB46B" opacity="0.4"/>
+      <text x="425" y="885" fill="#3A6B33">LinearLayout + 2 TextView + Button（绿色内容块上线）</text>
+      <rect x="60" y="918" width="660" height="40" rx="8" fill="#FBE3DD"/>
+      <text x="76" y="944" font-size="15" fill="#B03A2E" font-weight="700">⚠ 一次性门票：第二次 stub.inflate() 直接抛 IllegalStateException——按需加载不等于可反复加载</text>
+      <text x="60" y="990" font-size="14" fill="#8A8578">实测：7 → 10 节点。"stub 完全零开销"是误解——它省的是 inflate+measure，坑位本身还在树上</text>
+    </g>
+  </g>
+
+  <!-- ================= Row 3 right: production lessons ================= -->
+  <g>
+    <rect x="780" y="740" width="690" height="280" rx="14" fill="#FFFFFF" stroke="#E4DFD3" stroke-width="2"/>
+    <text x="810" y="776" font-size="20" font-weight="700" fill="#3A3733">⑤ 生产启示：把税交在哪</text>
+    <g font-size="15" fill="#3A3733">
+      <rect x="810" y="796" width="630" height="58" rx="8" fill="#FDF6EC"/>
+      <text x="826" y="820" font-weight="700" fill="#B07A2A">① 静态页 vs 滚动列表：inflate 是一次性房租</text>
+      <text x="826" y="842" font-size="13" fill="#8A8578">首屏只 inflate 一次，节点税可摊销；RecyclerView 每个条目每帧都在交税 → 条目布局务必扁平</text>
+      <rect x="810" y="864" width="630" height="58" rx="8" fill="#FDF6EC"/>
+      <text x="826" y="888" font-weight="700" fill="#B07A2A">② 布局优化优先级：先减节点，再减深度</text>
+      <text x="826" y="910" font-size="13" fill="#8A8578">节点税占 82~86%（inflate 段）；深度税只在 measure 递归里 +31%——删一层壳不如删十个空壳节点</text>
+      <rect x="810" y="932" width="630" height="58" rx="8" fill="#FDF6EC"/>
+      <text x="826" y="956" font-weight="700" fill="#B07A2A">③ 条件内容用 ViewStub：默认 1 坑，用时换子树</text>
+      <text x="826" y="978" font-size="13" fill="#8A8578">错误示范：整棵子树 GONE 挂在树上（省绘制不省构造）；ViewStub 只占 1 坑位，inflate 一次换 4 节点</text>
+    </g>
+  </g>
+</svg>

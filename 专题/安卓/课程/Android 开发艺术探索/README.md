@@ -22,7 +22,7 @@
 | 14 | 第12章 | Bitmap 加载和 Cache | Bitmap 高效加载、LruCache/DiskLruCache、图片三级缓存 | ✅ 已完成（E55 16MB vs 26KB 六百倍落差+采样算法 height/2 起步纠正；E56 LRU 场景A/B 命运反转；E57 DiskLruCache journal 心电图+五段头 vs 书四段纠正；含 12 章避坑清单，2026-12-25 收官） |
 | 15 | 第13章 | [综合技术](15-综合技术.md) | 典型开源库选型思路（图片/网络/异步/依赖注入） | ✅ 已完成（走读课无实验：Glide 骨架 7 层对号入座（自有 4/7 零件 + 3 防御件）/OkHttp 七环洋葱 + 两个插桩点差异 + Retrofit 定位/协程三对三填平 AsyncTask 硬伤 + 时间线陷阱裁决/DI 单例账单 → Hilt + 事件总线三代演进；含 13 章避坑清单，2026-12-25 收官） |
 | 16 | 第14章 | [JNI 和 NDK](16-JNI和NDK.md) | JNI 基础、NDK 开发、Native 方法注册方式 | **已完成**（E58 ✅ 静态/动态注册+C调Java+错配 ULE 首调才炸；E59 ✅ 密文三处对账+jboolean 截断+jstring 句柄翻译+pending 异常纠正；E60 ✅ 引用类型三寿命——GlobalRef 跨调用保活、强/弱验尸 gc×2 生死对照、悬空 LocalRef CheckJNI 抓包 SIGABRT，2026-12-26；E61 ✅ 交叉编译与 ABI 走读——12 份方言副本、Mac 上 ELF 实拍、strip −87%、APK 四 ABI 全打包（设备侧赌③并入 E62），2026-12-27；E62 ✅ loadLibrary 物理终点实机终审——零提取裁决（lib/arm64 空壳 + nativeloader 自报 base.apk! zip 内部路径）、/proc/maps 被 SELinux 挡改走日志取证，2026-12-28；E63 ✅ CMake 指挥权+abiFilters 动刀三赌三中（12→3 副本、APK −1.94MB=836KB lib+1.11MB zipflinger 增量空洞 clean 归零）+loadLibrary 五级跳源码对账，书 14.2 收官，2026-12-28；2026-12-28 全章收官：E58~E63 全实机验收 + 费曼检验（六道关卡：名字契约找得到/字节契约读得懂/运行纪律用不死）+ 全章避坑清单 6 条） |
-| 17 | 第15章 | 性能优化 | 布局/绘制/内存/响应速度优化、ANR、OOM、MAT 分析 | 未开始 |
+| 17 | 第15章 | [性能优化](17-性能优化.md) | 布局/绘制/内存/响应速度优化、ANR、OOM、MAT 分析 | 进行中（2026-12-28 开课：E64 ✅ 布局优化三样本实测——深嵌套 1636μs/浅嵌套 1420μs/扁平 1155μs，裁决"主犯=inflate 节点税 84%、深度税仅 measure 段 +31%"；ViewStub 节点账 7→10 纠正"零开销"误解 + 二次点击 IllegalStateException 实锤；SVG《17-布局开销三样本与深度税》；E65 过度绘制待开） |
 
 ## 实验
 
