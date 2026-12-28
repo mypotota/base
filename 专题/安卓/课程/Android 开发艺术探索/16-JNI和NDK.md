@@ -305,4 +305,74 @@ D/nativeloader(20943): Load /data/app/~~.../base.apk!/lib/arm64-v8a/libartexplor
 - **"为什么背着三份"**：sideload 通用包靠它一包走天下；Play 分发用 AAB 按 ABI 拆包，只给一台设备发一份。
 - **取证通道**：非 root 机上 `/proc/<pid>/maps` 被 SELinux 挡，`nativeloader` 日志（自带 `!` 路径）是现代替代。
 
-- **状态**：✅ E62 已实机验收（2026-12-28，赌③结案 + nativeloader 现行 + e62a 实拍 + SVG 过检）；下一小节：14.2 收官段——CMake 走读 + loadLibrary 全链源码（System.loadLibrary → Runtime → nativeloader dlopen）
+- **状态**：✅ E62 已实机验收（2026-12-28，赌③结案 + nativeloader 现行 + e62a 实拍 + SVG 过检）
+
+---
+
+## E63 CMake 指挥权 + abiFilters 动刀 + loadLibrary 五级跳（2026-12-28，实机+源码）
+
+### 先还 E61 的债：四份方言是谁决定的？
+
+把指挥现场摊开——`CMakeLists.txt` 全文只有三行干活代码，`build.gradle.kts` 里**连 "ndk" 字样都没有**：
+
+```cmake
+add_library(artexplore_native SHARED artexplore_native.cpp)   # 编什么
+find_library(log-lib log)                                     # 去哪找 log 库
+target_link_libraries(artexplore_native ${log-lib})           # E58 的 __android_log_print 靠它
+```
+
+gradle 里一个 ABI 词都没写，四份方言照样出来——**是 AGP 的默认全集 `{armeabi-v7a, arm64-v8a, x86, x86_64}` 在作主**：AGP 对每个入选 ABI 各调一遍 cmake（`-DANDROID_ABI=…` + `-DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake`），CMakeLists 被同一个文件指挥 4 遍。指挥权分层就此分明：
+
+- **CMake 管"编什么"**（一个 SHARED 库、链接 log）——从头到尾只写一遍；
+- **AGP 管"编几份、给谁"**（默认全集 × 每 ABI 一遍 cmake × 三道工序）。
+
+### 动刀一行（E63 实测三赌三中）
+
+`defaultConfig` 加一行，动刀位置即指挥权交接处：
+
+```kotlin
+ndk { abiFilters += listOf("arm64-v8a") }
+```
+
+| 赌点 | 预测 | 实测 |
+| --- | --- | --- |
+| 副本数 | 12 → 3 | clean 后**恰好 3**：`cxx/obj → merged → stripped` 全 arm64 |
+| APK 内容 | `lib/` 只剩 1 份 | ✓ 137 条目（140−3），仅 arm64-v8a 341,824 B |
+| 瘦身 | −836 KB | **−1.94 MB**（4,997,986 → 3,054,519 B）——超额部分另有案情，见下 |
+
+### 预期 vs 实测纠正 ①：find 数到 6 份不是流水线变了
+
+动刀后首次 `find` 数出 6 份——3 份现役（arm64 三站）+ **3 份 12-26 的老尸**（v7a/x86/x86_64 停留在 cxx/obj 站，源不变 ninja 不重跑、AGP 不清扫）。增量构建的中间产物会撒谎，数量类证据要么 clean 后再取，要么按时间戳验明正身。
+
+### 意外之财：增量 APK 会藏空气（追凶记）
+
+预测只瘦 836KB，实际瘦 1.94MB——多出的 1.1MB 追凶三步：
+
+1. **内容账对平**：逐条目 diff，只差三份 lib（未压缩合计 Δ=835,812 B 分毫不差），classes.dex 一字节不差；
+2. **剩余 1,107,655 B 是 zip 内部垫片**：旧包垫片合计 **1,120,083 B**（占文件 22%！），新包仅 12,864 B；
+3. **垫片位置定罪**：538,936 B 垫在 `classes10.dex` 前、356,807 B 垫在 `resources.arsc` 前——不是 zipalign 的手笔（每处 ≤64KB），是 **AGP 增量打包（zipflinger）给老条目留的"复用空洞"**：E58→E60 一路改代码重打包，zip 布局从不压缩，老条目腾出的空间就地留白。
+
+终审对照：clean 重建后 APK **3,054,519 B 纹丝不动**（内容没变，变的只是 zip 布局）、副本恰好 3——全案闭合。**生产教训：增量构建的 APK 体积不可信，发布前量体积先 clean。**
+
+### loadLibrary 五级跳（Java 侧源码行号 × E62 日志逐级对账）
+
+1. `System.loadLibrary("artexplore_native")` — `System.java:1764` → `Runtime.loadLibrary0(Reflection.getCallerClass(), libname)`；
+2. `Runtime.loadLibrary0`（`Runtime.java:1010`）：`artexplore_native` → `libartexplore_native.so`；**注释原文 "loader … Used by the underlying linker to determine linker namespace"**；
+3. `nativeLoad`（`Runtime.java:914`）下探进 libart → libnativeloader → **实拍日志 `using class loader ns clns-9`**（注释与日志逐字对上）；
+4. `dlopen("…/base.apk!/lib/arm64-v8a/libartexplore_native.so")`——linker 见 `!` 开 zip 按页 mmap（E62 铁证）；
+5. `dlsym` 找 `JNI_OnLoad` → `RegisterNatives`（E58 挂号）→ `loadLibrary 返回`（E58 日志：两者同毫秒成对）。
+
+图前的引导：左卡盯"指挥权在谁手里换了三次"，右卡盯"五级跳每一级与哪天的实拍证据对上"。
+
+![NDK指挥权与loadLibrary全链：左卡构建期四步（gradle 只指路→AGP 按默认全集逐 ABI 调 cmake→CMakeLists 只写一遍编什么→三站流水线 E61 全集 12 副本 E63 单 ABI 3 副本），右卡运行期五级跳（System.java:1764→Runtime.java:1010 补名+绑 namespace→nativeLoad→dlopen 直读 base.apk!→dlsym/JNI_OnLoad），底部 E63 动刀一行实测三中与 14.2 收官三句话](img/16-NDK指挥权与loadLibrary全链.svg)
+
+看图拆解：①左卡三次指挥权换手（gradle→AGP→CMake→clang）里，**你唯一常碰的是 abiFilters 那一行**，其余全自动——这正是 NDK 体验好的原因；②右卡第 2 级的"loader 决定 namespace"与第 3 级日志 `clns-9` 是同一件事的源码面与日志面——classloader 不仅管类，还管 native 库的可见性边界；③底部左栏三中数字（12→3、−1.94MB、空洞归零）与右栏三句话构成 14.2 的全部结论。
+
+### E63 要点清单
+
+- **指挥权分层**：CMake 管"编什么"，AGP 管"编几份、给谁"；动刀位置 = `defaultConfig.ndk.abiFilters`（或 App Bundle 按 ABI 拆分）。
+- **增量构建两宗罪**：中间产物会撒谎（6 份里有 3 份老尸）；APK 会藏空气（1.1MB zipflinger 复用空洞）——数量与体积证据都要 clean 后再取。
+- **loadLibrary 五级跳**：System → Runtime（补名+namespace）→ nativeloader（clns-9）→ linker（zip 直读 mmap）→ JNI_OnLoad/RegisterNatives。
+- **E58 的日志能力有出处**：`target_link_libraries(… log)`——NDK 的 log 库不是免费自带的。
+
+- **状态**：✅ E63 已实机验收（2026-12-28，三赌三中 + zip 空洞追凶 + 五级跳源码对账 + SVG 过检；**书 14.2 至此全部收官**）；下一步：第 14 章收官盘点（费曼检验 + 全章生产避坑清单）

@@ -12,6 +12,9 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    // E63：只出 arm64 一份方言——AGP 默认全集 {v7a, arm64, x86, x86_64} 被收窄，
+    // 12 副本流水线降为 3，APK 瘦 ~836KB（实测见 16-JNI和NDK.md E63 节）
+    ndk { abiFilters += listOf("arm64-v8a") }
   }
 
   compileOptions {

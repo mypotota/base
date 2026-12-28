@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900">
+  <rect width="1500" height="900" fill="#FBFAF7"/>
+  <text x="60" y="56" font-family="PingFang SC, sans-serif" font-size="30" font-weight="700" fill="#2F2A24">NDK 指挥权分层 与 loadLibrary 全链（E63 实测收官）</text>
+
+  <!-- 左卡：构建期指挥链 -->
+  <rect x="60" y="92" width="650" height="560" rx="14" fill="#E3F0FA" stroke="#3E7CA6" stroke-width="2"/>
+  <rect x="60" y="92" width="650" height="56" rx="14" fill="#3E7CA6"/>
+  <rect x="60" y="120" width="650" height="28" fill="#3E7CA6"/>
+  <text x="85" y="128" font-family="PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF">构建期：谁指挥谁？（E63 动刀实测）</text>
+  <circle cx="98" cy="185" r="14" fill="#3E7CA6"/><text x="98" y="191" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">1</text>
+  <text x="124" y="191" font-family="PingFang SC, sans-serif" font-size="18" fill="#28455C">build.gradle.kts 只指路：cmake.path = CMakeLists.txt</text>
+  <text x="124" y="215" font-family="Menlo, monospace" font-size="14" fill="#1E5673">E63 前无 ABI 词 → AGP 默认全集 4 份</text>
+  <circle cx="98" cy="265" r="14" fill="#3E7CA6"/><text x="98" y="271" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">2</text>
+  <text x="124" y="271" font-family="PingFang SC, sans-serif" font-size="18" fill="#28455C">AGP 对每个入选 ABI 各调一遍 cmake：</text>
+  <text x="124" y="295" font-family="Menlo, monospace" font-size="14" fill="#1E5673">-DANDROID_ABI=… -DCMAKE_TOOLCHAIN_FILE=ndk/…</text>
+  <circle cx="98" cy="345" r="14" fill="#3E7CA6"/><text x="98" y="351" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">3</text>
+  <text x="124" y="351" font-family="PingFang SC, sans-serif" font-size="18" fill="#28455C">CMakeLists 只写一遍"编什么"：</text>
+  <text x="124" y="375" font-family="Menlo, monospace" font-size="14" fill="#1E5673">add_library(artexplore_native SHARED …)</text>
+  <text x="124" y="396" font-family="Menlo, monospace" font-size="14" fill="#1E5673">target_link_libraries(… log)  ← E58 的打日志靠它</text>
+  <circle cx="98" cy="446" r="14" fill="#3E7CA6"/><text x="98" y="452" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">4</text>
+  <text x="124" y="452" font-family="PingFang SC, sans-serif" font-size="18" fill="#28455C">三站流水线，份随 ABI 数变：</text>
+  <text x="124" y="476" font-family="Menlo, monospace" font-size="14" fill="#1E5673">cxx/obj → merged → stripped</text>
+  <text x="124" y="497" font-family="Menlo, monospace" font-size="14" fill="#1E5673">E61 全集=12 副本 → E63 单 ABI=3 副本（clean 实测）</text>
+  <rect x="85" y="540" width="600" height="80" rx="10" fill="#C6DEF0"/>
+  <text x="105" y="566" font-family="PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#173D55">指挥权分层：CMake 管"编什么"，AGP 管"编几份、给谁"</text>
+  <text x="105" y="590" font-family="PingFang SC, sans-serif" font-size="15" fill="#173D55">动刀位置 = defaultConfig.ndk.abiFilters（一行收窄全集）</text>
+  <text x="105" y="611" font-family="PingFang SC, sans-serif" font-size="14" fill="#3A6A88">增量构建留空气：老 APK 白攒 1.1MB zip 空洞，量体积先 clean</text>
+
+  <!-- 右卡：运行期加载链 -->
+  <rect x="790" y="92" width="650" height="560" rx="14" fill="#E8F5E9" stroke="#4C9A5E" stroke-width="2"/>
+  <rect x="790" y="92" width="650" height="56" rx="14" fill="#4C9A5E"/>
+  <rect x="790" y="120" width="650" height="28" fill="#4C9A5E"/>
+  <text x="815" y="128" font-family="PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF">运行期：System.loadLibrary 五级跳（源码行号实拍）</text>
+  <circle cx="828" cy="185" r="14" fill="#4C9A5E"/><text x="828" y="191" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">1</text>
+  <text x="854" y="191" font-family="Menlo, monospace" font-size="16" fill="#1E5631">System.loadLibrary("artexplore_native")</text>
+  <text x="854" y="213" font-family="Menlo, monospace" font-size="14" fill="#2E6B3E">System.java:1764 → Runtime.loadLibrary0(caller, name)</text>
+  <circle cx="828" cy="263" r="14" fill="#4C9A5E"/><text x="828" y="269" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">2</text>
+  <text x="854" y="269" font-family="PingFang SC, sans-serif" font-size="18" fill="#1E5631">补全文件名 + 绑定 classloader：</text>
+  <text x="854" y="292" font-family="Menlo, monospace" font-size="14" fill="#2E6B3E">artexplore_native → libartexplore_native.so</text>
+  <text x="854" y="313" font-family="PingFang SC, sans-serif" font-size="14" fill="#2E6B3E">Runtime.java 注释原文：loader 决定 linker namespace</text>
+  <circle cx="828" cy="363" r="14" fill="#4C9A5E"/><text x="828" y="369" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">3</text>
+  <text x="854" y="369" font-family="PingFang SC, sans-serif" font-size="18" fill="#1E5631">nativeLoad（Runtime.java:914）下探到 libart：</text>
+  <text x="854" y="392" font-family="Menlo, monospace" font-size="14" fill="#2E6B3E">nativeloader 实拍：using class loader ns clns-9</text>
+  <circle cx="828" cy="442" r="14" fill="#4C9A5E"/><text x="828" y="448" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">4</text>
+  <text x="854" y="448" font-family="PingFang SC, sans-serif" font-size="18" fill="#1E5631">dlopen 直读 APK —— linker 见 "!" 开 zip：</text>
+  <text x="854" y="471" font-family="Menlo, monospace" font-size="14" fill="#2E6B3E">base.apk!/lib/arm64-v8a/…so → 按页 mmap（Stored 前提）</text>
+  <circle cx="828" cy="521" r="14" fill="#4C9A5E"/><text x="828" y="527" font-family="PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#FFF" text-anchor="middle">5</text>
+  <text x="854" y="527" font-family="PingFang SC, sans-serif" font-size="18" fill="#1E5631">dlsym 找 JNI_OnLoad → RegisterNatives（E58 挂号）</text>
+  <text x="854" y="550" font-family="PingFang SC, sans-serif" font-size="14" fill="#2E6B3E">JniLab 日志：loadLibrary 返回 与 JNI_OnLoad 同毫秒成对</text>
+  <rect x="815" y="590" width="600" height="42" rx="10" fill="#C8E6C9"/>
+  <text x="835" y="616" font-family="PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#1E5631">Java 侧源码行号 × E62 日志实拍，五级跳逐级对上</text>
+
+  <!-- 底部裁决条 -->
+  <rect x="60" y="672" width="1380" height="180" rx="14" fill="#FFF8F0" stroke="#C96F4A" stroke-width="2"/>
+  <rect x="90" y="698" width="650" height="128" rx="10" fill="#FBEAE0"/>
+  <text x="115" y="726" font-family="PingFang SC, sans-serif" font-size="20" font-weight="700" fill="#8A3E1E">E63 动刀一行，实测三中</text>
+  <text x="115" y="754" font-family="PingFang SC, sans-serif" font-size="16" fill="#6B4A38">ndk { abiFilters += listOf("arm64-v8a") }</text>
+  <text x="115" y="782" font-family="PingFang SC, sans-serif" font-size="16" fill="#6B4A38">12 副本 → 3 副本；APK 4,997,986 → 3,054,519 B</text>
+  <text x="115" y="810" font-family="PingFang SC, sans-serif" font-size="15" fill="#9A6A50">−1.94MB = 836KB 三份 lib + 1.11MB 增量空洞（clean 归零）</text>
+  <rect x="770" y="698" width="640" height="128" rx="10" fill="#EDE7F6"/>
+  <text x="795" y="726" font-family="PingFang SC, sans-serif" font-size="20" font-weight="700" fill="#4A3A8A">14.2 收官三句话</text>
+  <text x="795" y="754" font-family="PingFang SC, sans-serif" font-size="16" fill="#3E3460">CMake 管"编什么"·AGP 管"编几份"·ABI 管字节认得出</text>
+  <text x="795" y="782" font-family="PingFang SC, sans-serif" font-size="16" fill="#3E3460">装机不提取，加载 = mmap APK 本体按页读（E62 铁证）</text>
+  <text x="795" y="810" font-family="PingFang SC, sans-serif" font-size="15" fill="#5A4E80">loadLibrary 五级跳：System → Runtime → nativeloader → linker → JNI_OnLoad</text>
+  <text x="60" y="884" font-family="PingFang SC, sans-serif" font-size="15" fill="#8A8178">E63 实测 2026-12-28 · 源码 = 本机 android-36 sources · 日志 = 真机 nativeloader/JniLab</text>
+</svg>
