@@ -248,4 +248,61 @@ $ ls -l .../stripped_native_libs/arm64-v8a/libartexplore_native.so   # strip 后
 - **strip 是工序不是事故**：2,593,168 → 341,824 B（−87%）；线上崩溃符号还原需保留 unstripped 产物。
 - **设备侧收尾并入 E62**：装机时挑几份、`ro.product.cpu.abi` 报什么、loadLibrary 之后 .so 落在 `/proc/<pid>/maps` 哪一段——插上手机第一件事抓这三样。
 
-- **状态**：✅ E61 走读取证 Mac 侧闭环（2026-12-27，赌①②结案 + strip −87% + APK 四份对账；赌③设备侧并入 E62）；下一小节：CMake 走读 + loadLibrary 全链实机落地（E62）
+- **状态**：✅ E61 走读取证 Mac 侧闭环（2026-12-27，赌①②结案 + strip −87% + APK 四份对账；赌③设备侧并入 E62）
+
+---
+
+## E62 loadLibrary 物理终点：装机的两个世界（2026-12-28，实机）
+
+### 开局赌注 → 终审
+
+E61 押下的赌③：**"装机时四份 .so 全部搬进手机。"** 上机开箱，终审如下——
+
+**零份提取。"搬"这个动作根本不存在。**
+
+| 证据 | 实测 |
+| --- | --- |
+| Mac 预审：APK 内 .so 打包方式 | `unzip -v` 四份全是 **Stored 0%**（不压缩）+ merged manifest **`extractNativeLibs="false"`**（现代默认） |
+| 设备 ABI | `getprop ro.product.cpu.abi` → **arm64-v8a**（abilist 也只有它） |
+| 装机现场 | `pm path` → `/data/app/~~.../base.apk`（**4,997,986 B 整包**）；`lib/` 目录存在但 **`lib/arm64/` 是空壳**（`find` 零文件）——旧世界的骨架，新世界腾空了 |
+| 包内验尸 | 拉回 base.apk `unzip -l`：四份 .so 字节数与 E61 的 APK 内数字**逐一吻合**（341,824 / 205,920 / 295,596 / 334,296）——整包原样进了手机，一份没动 |
+
+**裁决展开**：现象对一半（整包含四份确实进了手机），机制全错（没有按 ABI 挑一份的解压步骤；加载时进内存的只有 arm64-v8a 那一份，另外三份随包躺尸从未被打开）。
+
+### 现行：nativeloader 自报 zip 内部路径
+
+点进 JNI 实验台触发 `System.loadLibrary`，logcat 逮到 linker 的自供状：
+
+```
+D/nativeloader(20943): Load /data/app/~~.../base.apk!/lib/arm64-v8a/libartexplore_native.so
+    using class loader ns clns-9 (caller=.../base.apk!classes14.dex): ok
+```
+
+看那个 **`!`** ——`base.apk!/lib/arm64-v8a/...` 是 zip 压缩包**内部路径**写法：linker 开的文件是 APK 本体，从包里按页把那一份 .so mmap 进内存。连 caller 都是同包的 `classes14.dex`——loadLibrary 的调用方和被调的 .so 住在同一个 APK 里。
+
+实验台在案发当场（手机实拍，JNI 实验台 E14 页面前台，loadLibrary 刚返回）：
+
+![E62 实拍：JNI 实验台页面在 JniLabActivity 前台，System.loadLibrary 刚完成——nativeloader 日志同期自报从 base.apk!/lib/arm64-v8a/ 内部直读 libartexplore_native.so](img/e62a-nativeloader从APK内部直读.png)
+
+拆解：截图证明取证时 App 前台、pid 20943 就是这台实验台；真正的物证在 logcat 的 `!` 路径——这就是"零提取"的物理终点。
+
+机制全景（两个世界对照，含赌注终审与"为什么必须 Stored"）：
+
+图前的引导：对比左右两卡的第 3、4 步——提取制"有实体文件可 mmap"，直读制"没有实体，mmap 的对象是 APK 本体"。
+
+![装机的两个世界：左=旧世界 extractNativeLibs=true 提取制（Deflate 压缩→按 abi 挑一份→解压成 lib/arm64 实体文件→dlopen mmap），右=新世界 extractNativeLibs=false 直读制实测（.so 全 Stored 0%→base.apk 4,997,986B 原样落盘→lib/arm64 空壳→nativeloader 实拍 base.apk!/lib/arm64-v8a 直读）；底部左=赌注终审"全部搬进去"零提取裁决，底部右=为什么必须 Stored（压缩字节不能 mmap）](img/16-装机两世界提取与直读.svg)
+
+看图拆解：①左右两卡的分水岭在第 3 步——**有没有"解压成实体文件"这一步**，旧世界有（所以 maps 里是 lib/arm64/...so 路径），新世界没有（maps 里只会是 base.apk 本体）；②底部右栏回答了"为什么 .so 不压缩"：mmap 要字节按页连续、随缺页随读，压缩字节做不到，Stored + 16KB 对齐是直读制的门票；③"背着三份累赘"的最终答案：sideload 通用包一包走天下，Play 用 AAB 按 ABI 拆包只发一份——两种分发策略共用同一个 APK 结构。
+
+### 预期 vs 实测纠正（取证通道换代）
+
+教材（包括我们开题时的计划）让你查 **`/proc/<pid>/maps`** 找 .so 落点——实测 Android 17 上 shell 无权读其他 App 的 maps：`cat /proc/20943/maps → Permission denied`（SELinux/hidepid 挡了，非 root 无解）。改抓 **nativeloader 日志**后证据反而更直白：maps 只给你地址段和文件名，日志直接自报 `!` zip 内部路径。
+
+### E62 要点清单
+
+- **现代默认：装机不拆包、不提取**——base.apk 原样落盘，四份 ABI 库随包躺在手机上。
+- **加载 = mmap APK 本体按页读 .so**，进内存的只有与设备 ABI 匹配的那一份；`extractNativeLibs="false"` + .so Stored 不压缩是前提。
+- **"为什么背着三份"**：sideload 通用包靠它一包走天下；Play 分发用 AAB 按 ABI 拆包，只给一台设备发一份。
+- **取证通道**：非 root 机上 `/proc/<pid>/maps` 被 SELinux 挡，`nativeloader` 日志（自带 `!` 路径）是现代替代。
+
+- **状态**：✅ E62 已实机验收（2026-12-28，赌③结案 + nativeloader 现行 + e62a 实拍 + SVG 过检）；下一小节：14.2 收官段——CMake 走读 + loadLibrary 全链源码（System.loadLibrary → Runtime → nativeloader dlopen）
