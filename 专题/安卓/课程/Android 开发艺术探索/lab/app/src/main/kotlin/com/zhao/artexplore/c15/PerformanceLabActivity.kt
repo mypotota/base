@@ -36,29 +36,37 @@ class PerformanceLabActivity : LifecycleLogActivity() {
     binding.btnViewstub.setOnClickListener { loadViewStub() }
   }
 
-  /** ① 嵌套 vs 扁平：各 inflate+measure 100 次，预热 10 次后计时 */
+  /** ① 嵌套 vs 扁平：三样本（只差深度 / 只差节点数），inflate 与 measure 分账计时 */
   private fun benchNestVsFlat() {
     val dm = resources.displayMetrics
     val wSpec = View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.EXACTLY)
     val hSpec = View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.AT_MOST)
     val inflater = layoutInflater
     val samples = listOf(
-      "深嵌套(10层)" to R.layout.c15_deep_nest,
-      "扁平(1层)" to R.layout.c15_flat,
+      "深嵌套10层(20节点)" to R.layout.c15_deep_nest,
+      "浅嵌套2层(19节点)" to R.layout.c15_nest2,
+      "扁平1层(11节点)" to R.layout.c15_flat,
     )
-    val lines = mutableListOf("① inflate+measure 各 100 次（预热 10 次后）：")
+    val lines = mutableListOf("① 各 100 次（预热 10 次后），inflate / measure 分账：")
     for ((name, resId) in samples) {
       repeat(10) { inflater.inflate(resId, null).measure(wSpec, hSpec) } // 预热
       val runs = 100
-      var totalNs = 0L
+      var inflateNs = 0L
+      var measureNs = 0L
+      var nodes = 0
       repeat(runs) {
         val t0 = System.nanoTime()
         val v = inflater.inflate(resId, null)
+        val t1 = System.nanoTime()
         v.measure(wSpec, hSpec)
-        totalNs += System.nanoTime() - t0
+        val t2 = System.nanoTime()
+        inflateNs += t1 - t0
+        measureNs += t2 - t1
+        nodes = countNodes(v)
       }
-      val avgUs = totalNs / runs / 1000
-      val line = "$name: 平均 $avgUs μs/次"
+      val iUs = inflateNs / runs / 1000
+      val mUs = measureNs / runs / 1000
+      val line = "$name: 实测 $nodes 节点 · inflate ${iUs}μs + measure ${mUs}μs = ${iUs + mUs}μs"
       lines.add(line)
       Log.i(TAG, line)
     }
