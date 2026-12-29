@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="PingFang SC, Microsoft YaHei, -apple-system, sans-serif">
+  <rect width="960" height="430" fill="#FBFAF7" rx="14"/>
+  <text x="480" y="36" text-anchor="middle" font-size="19" font-weight="700" fill="#1F2937">为什么用 C++ 包一层 FFmpeg？—— 裸指针泄漏 vs RAII 自动释放</text>
+  <text x="480" y="57" text-anchor="middle" font-size="12.5" fill="#6B7280">FFmpeg 是纯 C 库（手动借、手动还）；C++ 用栈对象的析构函数管住堆指针，出作用域自动归还</text>
+
+  <!-- Left panel: C style pitfall -->
+  <rect x="34" y="78" width="430" height="324" rx="12" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+  <text x="249" y="106" text-anchor="middle" font-size="15" font-weight="700" fill="#991B1B">❌ C 风格裸指针（极易内存泄漏）</text>
+
+  <rect x="56" y="122" width="386" height="46" rx="8" fill="#FFFFFF" stroke="#FCA5A5"/>
+  <text x="72" y="142" font-size="12" font-family="Menlo, monospace" fill="#111827">AVFormatContext* fmt = nullptr;</text>
+  <text x="72" y="159" font-size="12" font-family="Menlo, monospace" fill="#1D4ED8">avformat_open_input(&amp;fmt, path, ...);</text>
+
+  <path d="M249 168 L249 186" stroke="#991B1B" stroke-width="1.8" marker-end="url(#arrR)"/>
+
+  <rect x="56" y="190" width="386" height="66" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="72" y="211" font-size="12" font-family="Menlo, monospace" fill="#991B1B">if (find_stream_info(fmt) &lt; 0) {</text>
+  <text x="92" y="229" font-size="12" font-family="Menlo, monospace" font-weight="700" fill="#DC2626">return -1;  // 提前返回！忘了 close!</text>
+  <text x="72" y="246" font-size="12" font-family="Menlo, monospace" fill="#991B1B">}</text>
+
+  <path d="M249 256 L249 278" stroke="#9CA3AF" stroke-width="1.8" stroke-dasharray="4,3"/>
+
+  <rect x="56" y="280" width="386" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-dasharray="4,3"/>
+  <text x="72" y="305" font-size="12" font-family="Menlo, monospace" fill="#6B7280">avformat_close_input(&amp;fmt); // 根本没执行到</text>
+
+  <rect x="56" y="338" width="386" height="48" rx="8" fill="#DC2626"/>
+  <text x="249" y="359" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">后果：堆上 AVFormatContext 永远不释放</text>
+  <text x="249" y="376" text-anchor="middle" font-size="11.5" fill="#FEE2E2">推流重连 1000 次 → 内存暴涨 → 进程被系统 OOM 强杀</text>
+
+  <!-- Right panel: C++ RAII -->
+  <rect x="496" y="78" width="430" height="324" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8"/>
+  <text x="711" y="106" text-anchor="middle" font-size="15" font-weight="700" fill="#065F46">✅ C++ RAII 守卫（出作用域必释放）</text>
+
+  <rect x="518" y="122" width="386" height="46" rx="8" fill="#FFFFFF" stroke="#6EE7B7"/>
+  <text x="534" y="142" font-size="12" font-family="Menlo, monospace" fill="#065F46">FormatGuard guard(path); // 栈对象诞生</text>
+  <text x="534" y="159" font-size="11.5" fill="#4B5563">构造函数内部借出 AVFormatContext* 存进成员指针</text>
+
+  <path d="M711 168 L711 186" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+  <rect x="518" y="190" width="386" height="66" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="534" y="211" font-size="12" font-family="Menlo, monospace" fill="#065F46">if (!guard.valid() || err) {</text>
+  <text x="554" y="229" font-size="12" font-family="Menlo, monospace" font-weight="700" fill="#047857">return -1;  // 任意分支 return 或抛异常</text>
+  <text x="534" y="246" font-size="12" font-family="Menlo, monospace" fill="#065F46">}</text>
+
+  <path d="M711 256 L711 278" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+
+  <rect x="518" y="280" width="386" height="44" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+  <text x="534" y="299" font-size="12" font-family="Menlo, monospace" font-weight="700" fill="#047857">编译器自动调用 ~FormatGuard()</text>
+  <text x="534" y="316" font-size="11.5" font-family="Menlo, monospace" fill="#374151">→ avformat_close_input(&amp;ctx_);</text>
+
+  <rect x="518" y="338" width="386" height="48" rx="8" fill="#059669"/>
+  <text x="711" y="359" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">保证：只要栈帧退出，析构函数 100% 触发</text>
+  <text x="711" y="376" text-anchor="middle" font-size="11.5" fill="#D1FAE5">就像 Java 的 try-with-resources，但零 GC 开销、零遗漏</text>
+
+  <defs>
+    <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#991B1B"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+</svg>

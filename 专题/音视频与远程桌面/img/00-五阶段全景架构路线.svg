@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="PingFang SC, Microsoft YaHei, -apple-system, sans-serif">
+  <rect width="960" height="540" fill="#FBFAF7" rx="14"/>
+  <text x="480" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1F2937">30 天实战路线：跨平台音视频 / 国标推流 / 远程桌面</text>
+  <text x="480" y="58" text-anchor="middle" font-size="12.5" fill="#6B7280">每天 1 个核心主题 + 1 个亲手敲完的验收实验（E01 ~ E30），一套 C++ 核心库逐周生长到 Android / macOS / Linux / Flutter</text>
+
+  <!-- Week 1 -->
+  <rect x="34" y="80" width="892" height="74" rx="10" fill="#EEF6FF" stroke="#3B82F6" stroke-width="1.8"/>
+  <rect x="46" y="92" width="122" height="50" rx="8" fill="#2563EB"/>
+  <text x="107" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Week 1</text>
+  <text x="107" y="132" text-anchor="middle" font-size="11" fill="#DBEAFE">Day 01 ~ 07</text>
+  <text x="186" y="110" font-size="14" font-weight="700" fill="#1E3A8A">现代 C++ 音视频地基 + FFmpeg 拆包 / 解码 / 编码（PC 端）</text>
+  <text x="186" y="132" font-size="12" fill="#374151">CMake · 指针/引用/RAII/unique_ptr · YUV/PCM · H.264 NALU 位运算解剖 · libx264 编码（E01 ~ E07）</text>
+
+  <path d="M480 154 L480 168" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Week 2 -->
+  <rect x="34" y="170" width="892" height="74" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+  <rect x="46" y="182" width="122" height="50" rx="8" fill="#D97706"/>
+  <text x="107" y="204" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Week 2</text>
+  <text x="107" y="222" text-anchor="middle" font-size="11" fill="#FEF3C7">Day 08 ~ 14</text>
+  <text x="186" y="200" font-size="14" font-weight="700" fill="#92400E">C++ 多线程队列 + RTMP/RTSP 推拉流 + 手写 Socket &amp; RTP 分片</text>
+  <text x="186" y="222" font-size="12" fill="#374151">thread/mutex/队列 · PTS 控速推流 · 断线重连拉流 · UDP Socket · RFC6184 FU-A 分片与重组（E08 ~ E14）</text>
+
+  <path d="M480 244 L480 258" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Week 3 -->
+  <rect x="34" y="260" width="892" height="74" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+  <rect x="46" y="272" width="122" height="50" rx="8" fill="#059669"/>
+  <text x="107" y="294" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Week 3</text>
+  <text x="107" y="312" text-anchor="middle" font-size="11" fill="#D1FAE5">Day 15 ~ 21</text>
+  <text x="186" y="290" font-size="14" font-weight="700" fill="#065F46">国标 GB28181 模拟推流库 + 低延迟远程桌面内核（Mac ↔ Linux）</text>
+  <text x="186" y="312" font-size="12" fill="#374151">MPEG-PS 封装 · SIP(REGISTER/Keepalive/Catalog/INVITE/BYE) · 核心库 libstreamcore · 抓屏与键鼠回传（E15 ~ E21）</text>
+
+  <path d="M480 334 L480 348" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Week 4 -->
+  <rect x="34" y="350" width="892" height="74" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8"/>
+  <rect x="46" y="362" width="122" height="50" rx="8" fill="#7C3AED"/>
+  <text x="107" y="384" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Week 4</text>
+  <text x="107" y="402" text-anchor="middle" font-size="11" fill="#EDE9FE">Day 22 ~ 28</text>
+  <text x="186" y="380" font-size="14" font-weight="700" fill="#5B21B6">Android 摄像头推流 + 音频 3A 降噪 + 全链路性能优化</text>
+  <text x="186" y="402" font-size="12" fill="#374151">NDK 交叉编译 · Camera2 + MediaCodec Surface 零拷贝 · Oboe + NS/AEC/AGC 降噪 · 延迟打点与弱网 ABR（E22 ~ E28）</text>
+
+  <path d="M480 424 L480 438" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Finale -->
+  <rect x="34" y="440" width="892" height="74" rx="10" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8"/>
+  <rect x="46" y="452" width="122" height="50" rx="8" fill="#E11D48"/>
+  <text x="107" y="474" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">收官冲刺</text>
+  <text x="107" y="492" text-anchor="middle" font-size="11" fill="#FFE4E6">Day 29 ~ 30</text>
+  <text x="186" y="470" font-size="14" font-weight="700" fill="#9F1239">Flutter 跨平台插件封装（Android / macOS / Linux 三端统一交付）</text>
+  <text x="186" y="492" font-size="12" fill="#374151">纯 C ABI (extern "C") + Dart FFI 控制面 · External Texture 零拷贝渲染 · 全功能三端客户端收官（E29 ~ E30）</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+</svg>
